@@ -19,6 +19,9 @@ type Message = { id: string; content: string; created_at: string; sender_id: str
 type ProfileMini = { id: string; username: string; display_name: string; avatar_key: string | null };
 type Friendship = { id: string; status: "pending" | "accepted" | "blocked"; requester_id: string; addressee_id: string; requester: ProfileMini | null; addressee: ProfileMini | null };
 type Party = { id: string; game_title: string; note: string; creator: { username: string; display_name: string } | null; members: { user_id: string; is_ready: boolean; profile: { username: string; display_name: string } | null }[] };
+type Community = { id: string; name: string; description: string; role: string; inviteCode: string | null; createdAt?: string };
+type Channel = { id: string; name: string; kind: "text" | "voice" | "video" | "gaming"; position: number };
+type ChannelMessage = { id: string; content: string; created_at: string; sender_id: string; sender?: { username?: string; display_name?: string } };
 
 const navItems: { id: View; label: string; icon: LucideIcon; section: string }[] = [
   { id: "home", label: "خانه", icon: LayoutDashboard, section: "MAIN" },
@@ -53,6 +56,16 @@ export function NexusShell() {
   const [gameTitle, setGameTitle] = useState("");
   const [gameNote, setGameNote] = useState("");
   const [parties, setParties] = useState<Party[]>([]);
+  const [communities, setCommunities] = useState<Community[]>([]);
+  const [selectedCommunity, setSelectedCommunity] = useState<Community | null>(null);
+  const [channels, setChannels] = useState<Channel[]>([]);
+  const [selectedChannelId, setSelectedChannelId] = useState("");
+  const [channelMessages, setChannelMessages] = useState<ChannelMessage[]>([]);
+  const [communityName, setCommunityName] = useState("");
+  const [communityDescription, setCommunityDescription] = useState("");
+  const [inviteCode, setInviteCode] = useState("");
+  const [newChannelName, setNewChannelName] = useState("");
+  const [channelText, setChannelText] = useState("");
   const [roomName, setRoomName] = useState("");
   const [activeRoom, setActiveRoom] = useState("");
   const [toast, setToast] = useState("");
@@ -85,6 +98,30 @@ export function NexusShell() {
     if (response.ok) { const data = await response.json(); setParties(data.parties || []); }
   }, []);
 
+  const loadCommunities = useCallback(async () => {
+    const response = await fetch("/api/communities", { cache: "no-store" });
+    if (response.ok) {
+      const data = await response.json();
+      const next: Community[] = data.communities || [];
+      setCommunities(next);
+      setSelectedCommunity((current) => current ? next.find((item) => item.id === current.id) || current : next[0] || null);
+    }
+  }, []);
+
+  const loadChannels = useCallback(async (communityId: string) => {
+    const response = await fetch(`/api/communities/${communityId}/channels`, { cache: "no-store" });
+    if (!response.ok) return;
+    const data = await response.json();
+    const next: Channel[] = data.channels || [];
+    setChannels(next);
+    setSelectedChannelId((current) => current && next.some((item) => item.id === current) ? current : next[0]?.id || "");
+  }, []);
+
+  const loadChannelMessages = useCallback(async (channelId: string) => {
+    const response = await fetch(`/api/channels/${channelId}/messages`, { cache: "no-store" });
+    if (response.ok) { const data = await response.json(); setChannelMessages(data.messages || []); }
+  }, []);
+
   useEffect(() => {
     let active = true;
     fetch("/api/auth/me", { cache: "no-store" }).then(async (response) => {
@@ -99,8 +136,8 @@ export function NexusShell() {
 
   useEffect(() => {
     if (!user) return;
-    void loadConversations(); void loadFriends(); void loadParties();
-  }, [user, loadConversations, loadFriends, loadParties]);
+    void loadConversations(); void loadFriends(); void loadParties(); void loadCommunities();
+  }, [user, loadConversations, loadFriends, loadParties, loadCommunities]);
 
   useEffect(() => {
     if (activeView !== "messages" || !selectedConversation) { setMessages([]); return; }
@@ -115,6 +152,20 @@ export function NexusShell() {
     const timer = window.setInterval(() => { void load(); }, 6000);
     return () => { active = false; window.clearInterval(timer); };
   }, [activeView, selectedConversation]);
+
+  useEffect(() => {
+    if (!selectedCommunity || activeView !== "communities") { setChannels([]); return; }
+    void loadChannels(selectedCommunity.id);
+  }, [selectedCommunity, activeView, loadChannels]);
+
+  useEffect(() => {
+    if (activeView !== "communities" || !selectedChannelId) { setChannelMessages([]); return; }
+    let active = true;
+    const load = async () => { if (active) await loadChannelMessages(selectedChannelId); };
+    void load();
+    const timer = window.setInterval(() => { void load(); }, 6000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [activeView, selectedChannelId, loadChannelMessages]);
 
   const filteredConversations = useMemo(() => conversations.filter((item) =>
     item.title.toLowerCase().includes(chatSearch.toLowerCase()) ||
@@ -211,6 +262,65 @@ export function NexusShell() {
     notice(data.isReady ? "وضعیتت آماده ثبت شد." : "وضعیت آماده خاموش شد."); void loadParties();
   }
 
+  async function createCommunity(event: FormEvent) {
+    event.preventDefault(); if (!communityName.trim() || busy) return;
+    setBusy(true);
+    try {
+      const response = await fetch("/api/communities", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "create", name: communityName, description: communityDescription }) });
+      const data = await response.json();
+      if (!response.ok) { notice(data.error || "ساخت کامیونیتی انجام نشد.", true); return; }
+      setCommunityName(""); setCommunityDescription(""); setSelectedCommunity(data.community);
+      await loadCommunities(); notice("کامیونیتی ساخته شد.");
+    } catch { notice("ارتباط با سرور برقرار نشد.", true); }
+    finally { setBusy(false); }
+  }
+
+  async function joinCommunity(event: FormEvent) {
+    event.preventDefault(); if (!inviteCode.trim() || busy) return;
+    setBusy(true);
+    try {
+      const response = await fetch("/api/communities", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "join", inviteCode }) });
+      const data = await response.json();
+      if (!response.ok) { notice(data.error || "پیوستن انجام نشد.", true); return; }
+      const list = await fetch("/api/communities", { cache: "no-store" }).then((r) => r.json());
+      setCommunities(list.communities || []);
+      setSelectedCommunity((list.communities || []).find((item: Community) => item.id === data.communityId) || null);
+      setInviteCode(""); notice("به کامیونیتی پیوستی.");
+    } catch { notice("ارتباط با سرور برقرار نشد.", true); }
+    finally { setBusy(false); }
+  }
+
+  async function createChannel(event: FormEvent) {
+    event.preventDefault(); if (!selectedCommunity || !newChannelName.trim() || busy) return;
+    setBusy(true);
+    try {
+      const response = await fetch(`/api/communities/${selectedCommunity.id}/channels`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: newChannelName, kind: "text" }),
+      });
+      const data = await response.json();
+      if (!response.ok) { notice(data.error || "ساخت کانال انجام نشد.", true); return; }
+      setNewChannelName(""); await loadChannels(selectedCommunity.id); setSelectedChannelId(data.channel.id); notice("کانال ساخته شد.");
+    } catch { notice("ارتباط با سرور برقرار نشد.", true); }
+    finally { setBusy(false); }
+  }
+
+  async function sendChannelMessage(event: FormEvent) {
+    event.preventDefault(); if (!selectedChannelId || !channelText.trim() || busy) return;
+    setBusy(true);
+    try {
+      const response = await fetch(`/api/channels/${selectedChannelId}/messages`, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ content: channelText }),
+      });
+      const data = await response.json();
+      if (!response.ok) { notice(data.error || "ارسال پیام انجام نشد.", true); return; }
+      setChannelText(""); setChannelMessages((current) => [...current, data.message]);
+    } catch { notice("ارتباط با سرور برقرار نشد.", true); }
+    finally { setBusy(false); }
+  }
+
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST" });
     router.replace("/login"); router.refresh();
@@ -283,8 +393,44 @@ export function NexusShell() {
 
   const renderCommunities = () => (
     <>
-      <div className="page-heading"><div><span className="mini-label">COMMUNITIES</span><h1>کامیونیتی‌ها</h1><p>فضاهای بزرگ‌تر برای جمع‌ها، کانال‌ها و دورهمی‌های منظم.</p></div></div>
-      <div className="panel empty-state"><div><div className="empty-illustration"><Compass /></div><h3>فضاهای کامیونیتی در حال آماده‌سازی‌اند</h3><p>مدل دادهٔ کامیونیتی، عضویت و کانال‌ها در پایگاه داده آماده شده؛ ساخت و مدیریت کامل کانال‌ها در به‌روزرسانی بعدی فعال می‌شود. این بخش فعلاً دکمهٔ نمایشی ندارد.</p></div></div>
+      <div className="page-heading"><div><span className="mini-label">COMMUNITIES</span><h1>کامیونیتی‌ها</h1><p>فضای اختصاصی خودت رو بساز، با کد دعوت دوستات رو اضافه کن و داخل کانال‌ها حرف بزن.</p></div></div>
+      <div className="community-actions">
+        <form className="panel community-action-card" onSubmit={createCommunity}>
+          <div className="section-row"><div><h3>ساخت کامیونیتی</h3><small>یک فضای تازه برای جمع خودت بساز.</small></div><Plus size={17} color="#8bcaff" /></div>
+          <input className="text-input" value={communityName} onChange={(e) => setCommunityName(e.target.value)} placeholder="نام کامیونیتی" maxLength={60} required />
+          <input className="text-input" value={communityDescription} onChange={(e) => setCommunityDescription(e.target.value)} placeholder="توضیح کوتاه (اختیاری)" maxLength={240} />
+          <button className="primary-button small" type="submit" disabled={busy}>ساخت فضای جدید</button>
+        </form>
+        <form className="panel community-action-card" onSubmit={joinCommunity}>
+          <div className="section-row"><div><h3>ورود با کد دعوت</h3><small>کدی که مدیر کامیونیتی فرستاده وارد کن.</small></div><UsersRound size={17} color="#8bcaff" /></div>
+          <input className="text-input invite-input" value={inviteCode} onChange={(e) => setInviteCode(e.target.value.toLowerCase().replace(/[^a-f0-9]/g, "").slice(0,16))} placeholder="کد دعوت ۱۶ رقمی" maxLength={16} required />
+          <button className="secondary-button" type="submit" disabled={busy || inviteCode.length !== 16}>پیوستن به کامیونیتی</button>
+        </form>
+      </div>
+      <div className="community-workspace">
+        <aside className="panel community-list">
+          <div className="community-list-head"><strong>فضاهای من</strong><span className="badge-soft">{communities.length}</span></div>
+          {communities.length ? communities.map((item) => <button key={item.id} className={`community-list-item ${selectedCommunity?.id === item.id ? "selected" : ""}`} onClick={() => setSelectedCommunity(item)}><span className="community-monogram">{initials(item.name)}</span><span><strong>{item.name}</strong><small>{item.role === "owner" ? "مدیر" : "عضو"}</small></span></button>) : <div className="community-list-empty">هنوز عضو کامیونیتی‌ای نیستی.</div>}
+        </aside>
+        <section className="panel community-detail">
+          {selectedCommunity ? <>
+            <div className="community-detail-head"><div><span className="mini-label">COMMUNITY SPACE</span><h2>{selectedCommunity.name}</h2><p>{selectedCommunity.description || "فضای خصوصی اعضا"}</p></div><span className="badge-soft">{selectedCommunity.role === "owner" ? "مدیر" : "عضو"}</span></div>
+            {selectedCommunity.inviteCode && <div className="invite-code-row"><span>کد دعوت اعضا</span><code>{selectedCommunity.inviteCode}</code><button className="secondary-button" onClick={() => { void navigator.clipboard?.writeText(selectedCommunity.inviteCode || ""); notice("کد دعوت کپی شد."); }}>کپی کد</button></div>}
+            <div className="community-channel-layout">
+              <div className="channel-list"><div className="channel-list-title">کانال‌ها</div>{channels.map((channel) => <button key={channel.id} className={selectedChannelId === channel.id ? "channel-item active" : "channel-item"} onClick={() => setSelectedChannelId(channel.id)}><span>{channel.kind === "text" ? "#" : channel.kind === "voice" ? "◖" : "◇"}</span>{channel.name}</button>)}
+                {selectedCommunity.role === "owner" || selectedCommunity.role === "admin" ? <form className="new-channel-form" onSubmit={createChannel}><input className="text-input" value={newChannelName} onChange={(e) => setNewChannelName(e.target.value)} placeholder="کانال جدید" maxLength={50} /><button className="icon-button" type="submit" aria-label="ساخت کانال"><Plus size={15} /></button></form> : null}
+              </div>
+              <div className="channel-content">
+                {channels.find((channel) => channel.id === selectedChannelId)?.kind === "text" ? <>
+                  <div className="channel-title"><strong># {channels.find((channel) => channel.id === selectedChannelId)?.name}</strong><small>پیام‌های این کانال فقط برای اعضاست.</small></div>
+                  <div className="channel-message-list">{channelMessages.length ? channelMessages.map((message) => <div className="channel-message" key={message.id}><span className="channel-message-avatar">{initials(message.sender?.display_name)}</span><div><strong>{message.sender?.display_name || "عضو"}</strong><p>{message.content}</p><small>{clock(message.created_at)}</small></div></div>) : <div className="channel-empty">هنوز پیامی در این کانال نیست. شروع‌کننده تو باش.</div>}</div>
+                  <form className="channel-composer" onSubmit={sendChannelMessage}><input className="text-input" value={channelText} onChange={(e) => setChannelText(e.target.value)} placeholder="پیام در کانال…" maxLength={4000} /><button className="send-button" type="submit" disabled={busy || !channelText.trim()} aria-label="ارسال پیام"><Send size={16} /></button></form>
+                </> : <div className="channel-empty large"><Headphones size={22} /><strong>کانال صوتی</strong><span>برای تماس صوتی این کانال، از NEXUS Meet و شناسهٔ اتاق مشترک استفاده کن.</span><button className="secondary-button" onClick={() => changeView("meet")}>رفتن به Meet</button></div>}
+              </div>
+            </div>
+          </> : <div className="empty-state"><div><div className="empty-illustration"><Compass /></div><h3>یک کامیونیتی انتخاب کن</h3><p>از فهرست سمت راست انتخاب کن یا یک فضای تازه بساز.</p></div></div>}
+        </section>
+      </div>
     </>
   );
 
