@@ -24,7 +24,7 @@ A Render Blueprint is included in `render.yaml`. Connect this repository in Rend
 ## Setup
 1. Use Node.js 20.9 or newer and install dependencies with `npm install`.
 2. Create a Supabase project.
-3. Open the Supabase SQL editor and run `supabase/migrations/0001_initial.sql`.
+3. Open the Supabase SQL editor and run every SQL migration in `supabase/migrations/` in filename order (`0001`, then `0002`).
 4. Copy `.env.example` to `.env.local`, then set `SUPABASE_URL` and the private `SUPABASE_SERVICE_ROLE_KEY`.
 5. Run `npm run dev` and open `http://localhost:3000`.
 6. Configure LiveKit environment variables to enable real voice/video rooms.
@@ -33,7 +33,7 @@ A Render Blueprint is included in `render.yaml`. Connect this repository in Rend
 - `SUPABASE_SERVICE_ROLE_KEY` and `LIVEKIT_API_SECRET` are server secrets. Never prefix them with `NEXT_PUBLIC_`, never commit them, and never paste them into client code.
 - Rotate any secret that has been exposed.
 - The SQL migration enables RLS and does not grant browser/anonymous table access. API routes use the server-only service-role client and check each session and membership.
-- The in-memory frontend is not a substitute for a configured database. Without Supabase, authentication and synchronized data stay unavailable.
+- Demo mode stores its sample accounts and content in the current browser's local storage only. This is for UI/flow testing, not a production authentication or synchronization system.
 
 ## Test without a database (Demo mode)
 1. Deploy/build the app normally; no Supabase environment variables are required just to preview it.
