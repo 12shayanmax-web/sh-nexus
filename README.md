@@ -33,7 +33,7 @@ This repository uses the OpenNext Cloudflare adapter. In Cloudflare Workers Buil
 The build requires Node.js 22.22 or newer. The database is optional for the demo build; without Supabase credentials, shared accounts and cross-device synchronization remain unavailable. Configure private environment variables in Cloudflare only when you are ready to connect those services.
 
 ## Setup
-1. Use Node.js 20.9 or newer and install dependencies with `npm install`.
+1. Use Node.js 22.22 or newer and install dependencies with `npm install`.
 2. Create a Supabase project.
 3. Open the Supabase SQL editor and run every SQL migration in `supabase/migrations/` in filename order (`0001`, then `0002`).
 4. Copy `.env.example` to `.env.local`, then set `SUPABASE_URL` and the private `SUPABASE_SERVICE_ROLE_KEY`.
