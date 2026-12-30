@@ -18,6 +18,9 @@ A responsive, installable web app for private conversations, friends, communitie
 - LiveKit WebRTC rooms (optional until server credentials are configured)
 - PWA manifest for install on supported browsers
 
+## Deploy a database-free demo
+A Render Blueprint is included in `render.yaml`. Connect this repository in Render and create the web service from the Blueprint. The first deployment needs no database or LiveKit environment variables; the app will offer the local demo login automatically. A free Render service may sleep when idle and needs a short wake-up on the next visit.
+
 ## Setup
 1. Use Node.js 20.9 or newer and install dependencies with `npm install`.
 2. Create a Supabase project.
