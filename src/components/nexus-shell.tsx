@@ -8,6 +8,9 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { CallRoom } from "@/components/call-room";
+import { nexusFetch } from "@/lib/demo-api";
+import { isDemoMode, clearDemoData } from "@/lib/demo-store";
+import { DemoCallRoom } from "@/components/demo-call-room";
 
 type View = "home" | "messages" | "friends" | "communities" | "meet" | "gaming" | "profile";
 type User = { id: string; username: string; displayName: string; avatarKey: string | null };
@@ -72,6 +75,7 @@ export function NexusShell() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [chatSearch, setChatSearch] = useState("");
+  const [demoMode, setDemoMode] = useState(false);
 
   const notice = useCallback((message: string, isError = false) => {
     if (isError) { setError(message); setToast(""); }
@@ -80,7 +84,7 @@ export function NexusShell() {
   }, []);
 
   const loadConversations = useCallback(async () => {
-    const response = await fetch("/api/conversations", { cache: "no-store" });
+    const response = await nexusFetch("/api/conversations", { cache: "no-store" });
     if (response.ok) {
       const data = await response.json();
       setConversations(data.conversations || []);
@@ -89,17 +93,17 @@ export function NexusShell() {
   }, []);
 
   const loadFriends = useCallback(async () => {
-    const response = await fetch("/api/friends", { cache: "no-store" });
+    const response = await nexusFetch("/api/friends", { cache: "no-store" });
     if (response.ok) { const data = await response.json(); setFriends(data.friendships || []); }
   }, []);
 
   const loadParties = useCallback(async () => {
-    const response = await fetch("/api/gaming/parties", { cache: "no-store" });
+    const response = await nexusFetch("/api/gaming/parties", { cache: "no-store" });
     if (response.ok) { const data = await response.json(); setParties(data.parties || []); }
   }, []);
 
   const loadCommunities = useCallback(async () => {
-    const response = await fetch("/api/communities", { cache: "no-store" });
+    const response = await nexusFetch("/api/communities", { cache: "no-store" });
     if (response.ok) {
       const data = await response.json();
       const next: Community[] = data.communities || [];
@@ -109,7 +113,7 @@ export function NexusShell() {
   }, []);
 
   const loadChannels = useCallback(async (communityId: string) => {
-    const response = await fetch(`/api/communities/${communityId}/channels`, { cache: "no-store" });
+    const response = await nexusFetch(`/api/communities/${communityId}/channels`, { cache: "no-store" });
     if (!response.ok) return;
     const data = await response.json();
     const next: Channel[] = data.channels || [];
@@ -118,17 +122,17 @@ export function NexusShell() {
   }, []);
 
   const loadChannelMessages = useCallback(async (channelId: string) => {
-    const response = await fetch(`/api/channels/${channelId}/messages`, { cache: "no-store" });
+    const response = await nexusFetch(`/api/channels/${channelId}/messages`, { cache: "no-store" });
     if (response.ok) { const data = await response.json(); setChannelMessages(data.messages || []); }
   }, []);
 
   useEffect(() => {
     let active = true;
-    fetch("/api/auth/me", { cache: "no-store" }).then(async (response) => {
+    nexusFetch("/api/auth/me", { cache: "no-store" }).then(async (response) => {
       if (!response.ok) { router.replace("/login"); return null; }
       return response.json();
     }).then((data) => {
-      if (active && data?.user) setUser(data.user);
+      if (active && data?.user) { setUser(data.user); setDemoMode(isDemoMode()); }
     }).catch(() => { if (active) router.replace("/login"); })
       .finally(() => { if (active) setAuthLoading(false); });
     return () => { active = false; };
@@ -143,7 +147,7 @@ export function NexusShell() {
     if (activeView !== "messages" || !selectedConversation) { setMessages([]); return; }
     let active = true;
     const load = async () => {
-      const response = await fetch(`/api/conversations/${selectedConversation.id}/messages`, { cache: "no-store" });
+      const response = await nexusFetch(`/api/conversations/${selectedConversation.id}/messages`, { cache: "no-store" });
       if (!response.ok) return;
       const data = await response.json();
       if (active) setMessages(data.messages || []);
@@ -186,7 +190,7 @@ export function NexusShell() {
     const content = messageText.trim();
     setBusy(true);
     try {
-      const response = await fetch(`/api/conversations/${selectedConversation.id}/messages`, {
+      const response = await nexusFetch(`/api/conversations/${selectedConversation.id}/messages`, {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ content }),
       });
       const data = await response.json();
@@ -206,7 +210,7 @@ export function NexusShell() {
     event.preventDefault(); if (!friendUsername.trim() || busy) return;
     setBusy(true);
     try {
-      const response = await fetch("/api/friends", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: friendUsername }) });
+      const response = await nexusFetch("/api/friends", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: friendUsername }) });
       const data = await response.json();
       if (!response.ok) { notice(data.error || "درخواست ثبت نشد.", true); return; }
       setFriendUsername(""); notice("درخواست دوستی فرستاده شد."); void loadFriends();
@@ -215,7 +219,7 @@ export function NexusShell() {
   }
 
   async function acceptFriend(id: string) {
-    const response = await fetch("/api/friends", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "accept", friendshipId: id }) });
+    const response = await nexusFetch("/api/friends", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "accept", friendshipId: id }) });
     const data = await response.json();
     if (!response.ok) { notice(data.error || "پذیرفتن درخواست انجام نشد.", true); return; }
     notice("درخواست پذیرفته شد."); void loadFriends();
@@ -224,11 +228,11 @@ export function NexusShell() {
   async function startConversation(username: string) {
     setBusy(true);
     try {
-      const response = await fetch("/api/conversations", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username }) });
+      const response = await nexusFetch("/api/conversations", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username }) });
       const data = await response.json();
       if (!response.ok) { notice(data.error || "ساخت گفت‌وگو انجام نشد.", true); return; }
       await loadConversations();
-      const refreshed = await fetch("/api/conversations", { cache: "no-store" }).then((r) => r.json());
+      const refreshed = await nexusFetch("/api/conversations", { cache: "no-store" }).then((r) => r.json());
       const found = (refreshed.conversations || []).find((item: Conversation) => item.id === data.conversationId);
       if (found) setSelectedConversation(found);
       setNewChatUsername(""); setActiveView("messages"); notice("گفت‌وگو آماده است.");
@@ -240,7 +244,7 @@ export function NexusShell() {
     event.preventDefault(); if (!gameTitle.trim() || busy) return;
     setBusy(true);
     try {
-      const response = await fetch("/api/gaming/parties", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ gameTitle, note: gameNote }) });
+      const response = await nexusFetch("/api/gaming/parties", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ gameTitle, note: gameNote }) });
       const data = await response.json();
       if (!response.ok) { notice(data.error || "ساخت گروه بازی انجام نشد.", true); return; }
       setGameTitle(""); setGameNote(""); notice("گروه بازی ساخته شد."); void loadParties();
@@ -249,14 +253,14 @@ export function NexusShell() {
   }
 
   async function joinParty(partyId: string) {
-    const response = await fetch(`/api/gaming/parties/${partyId}/join`, { method: "POST" });
+    const response = await nexusFetch(`/api/gaming/parties/${partyId}/join`, { method: "POST" });
     const data = await response.json();
     if (!response.ok) { notice(data.error || "پیوستن انجام نشد.", true); return; }
     notice("به گروه پیوستی."); void loadParties();
   }
 
   async function readyParty(partyId: string) {
-    const response = await fetch(`/api/gaming/parties/${partyId}/ready`, { method: "POST" });
+    const response = await nexusFetch(`/api/gaming/parties/${partyId}/ready`, { method: "POST" });
     const data = await response.json();
     if (!response.ok) { notice(data.error || "تغییر وضعیت انجام نشد.", true); return; }
     notice(data.isReady ? "وضعیتت آماده ثبت شد." : "وضعیت آماده خاموش شد."); void loadParties();
@@ -266,7 +270,7 @@ export function NexusShell() {
     event.preventDefault(); if (!communityName.trim() || busy) return;
     setBusy(true);
     try {
-      const response = await fetch("/api/communities", { method: "POST", headers: { "Content-Type": "application/json" },
+      const response = await nexusFetch("/api/communities", { method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "create", name: communityName, description: communityDescription }) });
       const data = await response.json();
       if (!response.ok) { notice(data.error || "ساخت کامیونیتی انجام نشد.", true); return; }
@@ -280,11 +284,11 @@ export function NexusShell() {
     event.preventDefault(); if (!inviteCode.trim() || busy) return;
     setBusy(true);
     try {
-      const response = await fetch("/api/communities", { method: "POST", headers: { "Content-Type": "application/json" },
+      const response = await nexusFetch("/api/communities", { method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "join", inviteCode }) });
       const data = await response.json();
       if (!response.ok) { notice(data.error || "پیوستن انجام نشد.", true); return; }
-      const list = await fetch("/api/communities", { cache: "no-store" }).then((r) => r.json());
+      const list = await nexusFetch("/api/communities", { cache: "no-store" }).then((r) => r.json());
       setCommunities(list.communities || []);
       setSelectedCommunity((list.communities || []).find((item: Community) => item.id === data.communityId) || null);
       setInviteCode(""); notice("به کامیونیتی پیوستی.");
@@ -296,7 +300,7 @@ export function NexusShell() {
     event.preventDefault(); if (!selectedCommunity || !newChannelName.trim() || busy) return;
     setBusy(true);
     try {
-      const response = await fetch(`/api/communities/${selectedCommunity.id}/channels`, {
+      const response = await nexusFetch(`/api/communities/${selectedCommunity.id}/channels`, {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name: newChannelName, kind: "text" }),
       });
@@ -311,7 +315,7 @@ export function NexusShell() {
     event.preventDefault(); if (!selectedChannelId || !channelText.trim() || busy) return;
     setBusy(true);
     try {
-      const response = await fetch(`/api/channels/${selectedChannelId}/messages`, {
+      const response = await nexusFetch(`/api/channels/${selectedChannelId}/messages`, {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ content: channelText }),
       });
       const data = await response.json();
@@ -322,7 +326,8 @@ export function NexusShell() {
   }
 
   async function logout() {
-    await fetch("/api/auth/logout", { method: "POST" });
+    await nexusFetch("/api/auth/logout", { method: "POST" });
+    setUser(null);
     router.replace("/login"); router.refresh();
   }
 
@@ -437,7 +442,7 @@ export function NexusShell() {
   const renderMeet = () => (
     <>
       <div className="page-heading"><div><span className="mini-label">VOICE · VIDEO · SCREEN</span><h1>NEXUS Meet</h1><p>اتاق صوتی و تصویری خصوصی برای دورهمی با دوستان.</p></div></div>
-      {activeRoom ? <CallRoom roomName={activeRoom} onClose={() => setActiveRoom("")} /> : <section className="panel call-panel">
+      {activeRoom ? (demoMode ? <DemoCallRoom roomName={activeRoom} onClose={() => setActiveRoom("")} /> : <CallRoom roomName={activeRoom} onClose={() => setActiveRoom("")} />) : <section className="panel call-panel">
         <div className="call-hero-icon"><Video size={26} /></div><h2>یک اتاق بساز یا به اتاقی بپیوند</h2><p>شناسهٔ اتاق رو با دوستانت به اشتراک بذار. همه باید از همین شناسه استفاده کنن.</p>
         <form className="call-join-form" onSubmit={(e) => { e.preventDefault(); if (/^[a-zA-Z0-9_-]{3,64}$/.test(roomName.trim())) setActiveRoom(roomName.trim()); else notice("شناسه اتاق باید ۳ تا ۶۴ نویسه انگلیسی، عدد یا خط تیره باشد.", true); }}>
           <input className="text-input" value={roomName} onChange={(e) => setRoomName(e.target.value.replace(/[^a-zA-Z0-9_-]/g, ""))} placeholder="مثلاً friends-room-01" aria-label="شناسه اتاق تماس" minLength={3} maxLength={64} />
@@ -496,7 +501,8 @@ export function NexusShell() {
           <div className="topbar-actions"><label className="search-box"><Search size={15} /><input placeholder="جست‌وجو در پیام‌ها…" aria-label="جست‌وجو در پیام‌ها" value={chatSearch} onFocus={() => setActiveView("messages")} onChange={(e) => { setChatSearch(e.target.value); setActiveView("messages"); }} /></label><button className="icon-button profile-shortcut" onClick={() => changeView("profile")} aria-label="پروفایل"><span>{initials(user.displayName)}</span></button></div>
         </header>
         <div className="content-wrap">
-          {toast && <div className="toast">{toast}</div>}{error && <div className="form-error">{error}</div>}
+          {demoMode && <div className="demo-banner"><FlaskConical size={15} /><span><strong>حالت آزمایشی فعال است</strong> اطلاعات فقط در همین مرورگر ذخیره می‌شوند و به کاربران دیگر همگام نمی‌شوند.</span><button onClick={() => { clearDemoData(); window.location.href = "/login"; }}>بازنشانی</button></div>}
+      {toast && <div className="toast">{toast}</div>}{error && <div className="form-error">{error}</div>}
           {activeView === "home" && renderHome()}
           {activeView === "messages" && renderMessages()}
           {activeView === "friends" && renderFriends()}
@@ -504,7 +510,7 @@ export function NexusShell() {
           {activeView === "meet" && renderMeet()}
           {activeView === "gaming" && renderGaming()}
           {activeView === "profile" && renderProfile()}
-          <footer className="workspace-footer"><span>NEXUS <i>V1</i></span><span>Created by <strong>Shayan_ZP</strong></span></footer>
+          <footer className="workspace-footer"><span>NEXUS <i>{demoMode ? "DEMO" : "V1"}</i></span><span>Created by <strong>Shayan_ZP</strong></span></footer>
         </div>
       </main>
 
