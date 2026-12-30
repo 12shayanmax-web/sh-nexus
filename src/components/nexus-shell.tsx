@@ -1,0 +1,375 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState, type FormEvent, type KeyboardEvent } from "react";
+import {
+  ArrowLeft, ArrowUpRight, Bell, Check, CheckCircle2, Clock3, Compass, Gamepad2,
+  Headphones, LayoutDashboard, LoaderCircle, LogOut, MessageCircle, MessageSquare,
+  Mic, Plus, Radio, Search, Send, Settings2, Sparkles, Users, UsersRound, Video,
+  Volume2, Zap, type LucideIcon,
+} from "lucide-react";
+import { useRouter } from "next/navigation";
+import { CallRoom } from "@/components/call-room";
+
+type View = "home" | "messages" | "friends" | "communities" | "meet" | "gaming" | "profile";
+type User = { id: string; username: string; displayName: string; avatarKey: string | null };
+type Conversation = {
+  id: string; title: string; kind: string; peer: { id: string; username: string; displayName: string; avatarKey: string | null } | null;
+  lastMessage: string; updatedAt: string;
+};
+type Message = { id: string; content: string; created_at: string; sender_id: string; sender?: { username?: string; display_name?: string } };
+type ProfileMini = { id: string; username: string; display_name: string; avatar_key: string | null };
+type Friendship = { id: string; status: "pending" | "accepted" | "blocked"; requester_id: string; addressee_id: string; requester: ProfileMini | null; addressee: ProfileMini | null };
+type Party = { id: string; game_title: string; note: string; creator: { username: string; display_name: string } | null; members: { user_id: string; is_ready: boolean; profile: { username: string; display_name: string } | null }[] };
+
+const navItems: { id: View; label: string; icon: LucideIcon; section: string }[] = [
+  { id: "home", label: "خانه", icon: LayoutDashboard, section: "MAIN" },
+  { id: "messages", label: "پیام‌ها", icon: MessageCircle, section: "MAIN" },
+  { id: "friends", label: "دوستان", icon: Users, section: "MAIN" },
+  { id: "communities", label: "کامیونیتی‌ها", icon: Compass, section: "EXPLORE" },
+  { id: "meet", label: "NEXUS Meet", icon: Video, section: "EXPLORE" },
+  { id: "gaming", label: "Gaming Hub", icon: Gamepad2, section: "EXPLORE" },
+];
+const viewTitles: Record<View, string> = {
+  home: "خانه", messages: "پیام‌ها", friends: "دوستان", communities: "کامیونیتی‌ها",
+  meet: "NEXUS Meet", gaming: "Gaming Hub", profile: "حساب کاربری",
+};
+const initials = (name?: string) => (name || "N").trim().slice(0, 1).toUpperCase();
+const clock = (value: string) => {
+  try { return new Intl.DateTimeFormat("fa-IR", { hour: "2-digit", minute: "2-digit" }).format(new Date(value)); }
+  catch { return ""; }
+};
+
+export function NexusShell() {
+  const router = useRouter();
+  const [user, setUser] = useState<User | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [activeView, setActiveView] = useState<View>("home");
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [friends, setFriends] = useState<Friendship[]>([]);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [selectedConversation, setSelectedConversation] = useState<Conversation | null>(null);
+  const [messageText, setMessageText] = useState("");
+  const [friendUsername, setFriendUsername] = useState("");
+  const [newChatUsername, setNewChatUsername] = useState("");
+  const [gameTitle, setGameTitle] = useState("");
+  const [gameNote, setGameNote] = useState("");
+  const [parties, setParties] = useState<Party[]>([]);
+  const [roomName, setRoomName] = useState("");
+  const [activeRoom, setActiveRoom] = useState("");
+  const [toast, setToast] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [chatSearch, setChatSearch] = useState("");
+
+  const notice = useCallback((message: string, isError = false) => {
+    if (isError) { setError(message); setToast(""); }
+    else { setToast(message); setError(""); }
+    window.setTimeout(() => { setToast(""); setError(""); }, 4500);
+  }, []);
+
+  const loadConversations = useCallback(async () => {
+    const response = await fetch("/api/conversations", { cache: "no-store" });
+    if (response.ok) {
+      const data = await response.json();
+      setConversations(data.conversations || []);
+      setSelectedConversation((current) => current ? (data.conversations || []).find((item: Conversation) => item.id === current.id) || current : null);
+    }
+  }, []);
+
+  const loadFriends = useCallback(async () => {
+    const response = await fetch("/api/friends", { cache: "no-store" });
+    if (response.ok) { const data = await response.json(); setFriends(data.friendships || []); }
+  }, []);
+
+  const loadParties = useCallback(async () => {
+    const response = await fetch("/api/gaming/parties", { cache: "no-store" });
+    if (response.ok) { const data = await response.json(); setParties(data.parties || []); }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/auth/me", { cache: "no-store" }).then(async (response) => {
+      if (!response.ok) { router.replace("/login"); return null; }
+      return response.json();
+    }).then((data) => {
+      if (active && data?.user) setUser(data.user);
+    }).catch(() => { if (active) router.replace("/login"); })
+      .finally(() => { if (active) setAuthLoading(false); });
+    return () => { active = false; };
+  }, [router]);
+
+  useEffect(() => {
+    if (!user) return;
+    void loadConversations(); void loadFriends(); void loadParties();
+  }, [user, loadConversations, loadFriends, loadParties]);
+
+  useEffect(() => {
+    if (activeView !== "messages" || !selectedConversation) { setMessages([]); return; }
+    let active = true;
+    const load = async () => {
+      const response = await fetch(`/api/conversations/${selectedConversation.id}/messages`, { cache: "no-store" });
+      if (!response.ok) return;
+      const data = await response.json();
+      if (active) setMessages(data.messages || []);
+    };
+    void load();
+    const timer = window.setInterval(() => { void load(); }, 6000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [activeView, selectedConversation]);
+
+  const filteredConversations = useMemo(() => conversations.filter((item) =>
+    item.title.toLowerCase().includes(chatSearch.toLowerCase()) ||
+    item.peer?.username.toLowerCase().includes(chatSearch.toLowerCase())
+  ), [conversations, chatSearch]);
+
+  const acceptedFriends = friends.filter((item) => item.status === "accepted");
+  const incomingRequests = friends.filter((item) => item.status === "pending" && item.addressee_id === user?.id);
+
+  function changeView(view: View) {
+    setActiveView(view); setError(""); setToast("");
+    if (view !== "meet") setActiveRoom("");
+  }
+
+  async function sendMessage(event?: FormEvent) {
+    event?.preventDefault();
+    if (!selectedConversation || !messageText.trim() || busy) return;
+    const content = messageText.trim();
+    setBusy(true);
+    try {
+      const response = await fetch(`/api/conversations/${selectedConversation.id}/messages`, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ content }),
+      });
+      const data = await response.json();
+      if (!response.ok) { notice(data.error || "ارسال پیام انجام نشد.", true); return; }
+      setMessageText("");
+      setMessages((current) => [...current, data.message]);
+      void loadConversations();
+    } catch { notice("ارتباط با سرور برقرار نشد.", true); }
+    finally { setBusy(false); }
+  }
+
+  function onMessageKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void sendMessage(); }
+  }
+
+  async function addFriend(event: FormEvent) {
+    event.preventDefault(); if (!friendUsername.trim() || busy) return;
+    setBusy(true);
+    try {
+      const response = await fetch("/api/friends", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: friendUsername }) });
+      const data = await response.json();
+      if (!response.ok) { notice(data.error || "درخواست ثبت نشد.", true); return; }
+      setFriendUsername(""); notice("درخواست دوستی فرستاده شد."); void loadFriends();
+    } catch { notice("ارتباط با سرور برقرار نشد.", true); }
+    finally { setBusy(false); }
+  }
+
+  async function acceptFriend(id: string) {
+    const response = await fetch("/api/friends", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "accept", friendshipId: id }) });
+    const data = await response.json();
+    if (!response.ok) { notice(data.error || "پذیرفتن درخواست انجام نشد.", true); return; }
+    notice("درخواست پذیرفته شد."); void loadFriends();
+  }
+
+  async function startConversation(username: string) {
+    setBusy(true);
+    try {
+      const response = await fetch("/api/conversations", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username }) });
+      const data = await response.json();
+      if (!response.ok) { notice(data.error || "ساخت گفت‌وگو انجام نشد.", true); return; }
+      await loadConversations();
+      const refreshed = await fetch("/api/conversations", { cache: "no-store" }).then((r) => r.json());
+      const found = (refreshed.conversations || []).find((item: Conversation) => item.id === data.conversationId);
+      if (found) setSelectedConversation(found);
+      setNewChatUsername(""); setActiveView("messages"); notice("گفت‌وگو آماده است.");
+    } catch { notice("ارتباط با سرور برقرار نشد.", true); }
+    finally { setBusy(false); }
+  }
+
+  async function createParty(event: FormEvent) {
+    event.preventDefault(); if (!gameTitle.trim() || busy) return;
+    setBusy(true);
+    try {
+      const response = await fetch("/api/gaming/parties", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ gameTitle, note: gameNote }) });
+      const data = await response.json();
+      if (!response.ok) { notice(data.error || "ساخت گروه بازی انجام نشد.", true); return; }
+      setGameTitle(""); setGameNote(""); notice("گروه بازی ساخته شد."); void loadParties();
+    } catch { notice("ارتباط با سرور برقرار نشد.", true); }
+    finally { setBusy(false); }
+  }
+
+  async function joinParty(partyId: string) {
+    const response = await fetch(`/api/gaming/parties/${partyId}/join`, { method: "POST" });
+    const data = await response.json();
+    if (!response.ok) { notice(data.error || "پیوستن انجام نشد.", true); return; }
+    notice("به گروه پیوستی."); void loadParties();
+  }
+
+  async function readyParty(partyId: string) {
+    const response = await fetch(`/api/gaming/parties/${partyId}/ready`, { method: "POST" });
+    const data = await response.json();
+    if (!response.ok) { notice(data.error || "تغییر وضعیت انجام نشد.", true); return; }
+    notice(data.isReady ? "وضعیتت آماده ثبت شد." : "وضعیت آماده خاموش شد."); void loadParties();
+  }
+
+  async function logout() {
+    await fetch("/api/auth/logout", { method: "POST" });
+    router.replace("/login"); router.refresh();
+  }
+
+  if (authLoading || !user) return <div className="loading-screen"><LoaderCircle size={26} className="spin" /></div>;
+
+  const renderHome = () => (
+    <>
+      <section className="hero-card">
+        <div className="hero-copy">
+          <span className="mini-label">YOUR SPACE. YOUR PEOPLE.</span>
+          <h2>همه ارتباطاتت، یک‌جا.</h2>
+          <p>از یک گفت‌وگوی ساده تا دورهمی صوتی و هماهنگی بازی؛ فضای خودت رو با دوستات بساز.</p>
+          <div className="hero-buttons">
+            <button className="primary-button small" onClick={() => changeView("messages")}><MessageCircle size={16} /> رفتن به پیام‌ها</button>
+            <button className="secondary-button" onClick={() => changeView("meet")}><Video size={16} /> شروع دورهمی</button>
+          </div>
+        </div>
+        <div className="hero-orb" aria-hidden="true" />
+      </section>
+      <div className="stats-grid">
+        <div className="stat-card"><span className="stat-icon"><MessageSquare size={18} /></span><div><small>گفت‌وگوها</small><strong>{conversations.length}</strong></div></div>
+        <div className="stat-card"><span className="stat-icon"><UsersRound size={18} /></span><div><small>دوستان</small><strong>{acceptedFriends.length}</strong></div></div>
+        <div className="stat-card"><span className="stat-icon"><Gamepad2 size={18} /></span><div><small>گروه‌های بازی باز</small><strong>{parties.length}</strong></div></div>
+      </div>
+      <div className="section-row"><h3>فضاهای NEXUS</h3><small>همه‌چیز به هم متصل، در یک حساب</small></div>
+      <div className="quick-grid">
+        <button className="quick-card" onClick={() => changeView("messages")}><span className="quick-icon"><MessageCircle /></span><strong>پیام‌رسانی</strong><p>گفت‌وگوهای خصوصی با دوستانت</p></button>
+        <button className="quick-card" onClick={() => changeView("friends")}><span className="quick-icon"><Users /></span><strong>دوستان</strong><p>درخواست و مدیریت ارتباط‌ها</p></button>
+        <button className="quick-card" onClick={() => changeView("meet")}><span className="quick-icon"><Video /></span><strong>NEXUS Meet</strong><p>تماس صوتی و تصویری گروهی</p></button>
+        <button className="quick-card" onClick={() => changeView("gaming")}><span className="quick-icon"><Gamepad2 /></span><strong>Gaming Hub</strong><p>ساخت مهمانی و هماهنگی بازی</p></button>
+        <button className="quick-card" onClick={() => changeView("communities")}><span className="quick-icon"><Compass /></span><strong>کامیونیتی‌ها</strong><p>فضاهای بزرگ‌تر برای گروه‌ها</p></button>
+        <button className="quick-card" onClick={() => changeView("profile")}><span className="quick-icon"><Settings2 /></span><strong>حساب و تنظیمات</strong><p>پروفایل و خروج امن از حساب</p></button>
+      </div>
+      <div className="section-row"><h3>آخرین گفت‌وگوها</h3><button className="text-link" onClick={() => changeView("messages")}>همه پیام‌ها <ArrowLeft size={13} /></button></div>
+      {conversations.length ? <div className="panel list-stack compact-list">{conversations.slice(0, 3).map((item) => <button className="conversation-item" key={item.id} onClick={() => { setSelectedConversation(item); changeView("messages"); }}><span className="avatar">{initials(item.title)}</span><span className="conversation-meta"><strong>{item.title}</strong><p>{item.lastMessage || "گفت‌وگوی جدید"}</p></span><small>{clock(item.updatedAt)}</small></button>)}</div> : <div className="panel empty-state"><div><div className="empty-illustration"><MessageCircle /></div><h3>هنوز گفت‌وگویی نداری</h3><p>از بخش دوستان، یک نفر رو اضافه کن و اولین گفت‌وگوت رو شروع کن.</p></div></div>}
+    </>
+  );
+
+  const renderMessages = () => (
+    <>
+      <div className="page-heading"><div><span className="mini-label">MESSAGES</span><h1>پیام‌ها</h1><p>گفت‌وگوهای خصوصی تو، در یک جای مرتب.</p></div><form className="inline-form" onSubmit={(e) => { e.preventDefault(); void startConversation(newChatUsername); }}><input className="text-input" value={newChatUsername} onChange={(e) => setNewChatUsername(e.target.value.toLowerCase())} placeholder="نام کاربری دوست" aria-label="نام کاربری دوست" /><button className="primary-button small" type="submit" disabled={busy || !newChatUsername.trim()}><Plus size={15} /> گفت‌وگوی جدید</button></form></div>
+      <section className="panel chat-layout">
+        <div className={selectedConversation ? "chat-list mobile-hidden" : "chat-list"}>
+          <div className="chat-list-head"><strong>گفت‌وگوها</strong><p>{conversations.length} گفت‌وگوی فعال</p><div className="search-box chat-search"><Search size={15} /><input value={chatSearch} onChange={(e) => setChatSearch(e.target.value)} placeholder="جست‌وجو در فهرست" /></div></div>
+          {filteredConversations.length ? filteredConversations.map((item) => <button key={item.id} className={`conversation-item ${selectedConversation?.id === item.id ? "selected" : ""}`} onClick={() => setSelectedConversation(item)}><span className="avatar">{initials(item.title)}</span><span className="conversation-meta"><strong>{item.title}</strong><p>{item.lastMessage || "هنوز پیامی ارسال نشده"}</p></span></button>) : <div className="empty-state"><div><div className="empty-illustration"><MessageCircle /></div><h3>گفت‌وگویی پیدا نشد</h3><p>با نام کاربری دوستت یک گفت‌وگوی جدید بساز.</p></div></div>}
+        </div>
+        <div className={selectedConversation ? "chat-window" : "chat-window mobile-hidden"}>
+          {selectedConversation ? <>
+            <header className="chat-window-head"><button className="icon-button mobile-back" onClick={() => setSelectedConversation(null)} aria-label="بازگشت"><ArrowLeft size={17} /></button><span className="avatar">{initials(selectedConversation.title)}</span><div><strong>{selectedConversation.title}</strong><small>{selectedConversation.peer ? `@${selectedConversation.peer.username}` : "گفت‌وگوی خصوصی"}</small></div></header>
+            <div className="message-scroll">
+              {messages.length ? messages.map((message) => <div className={`message-bubble ${message.sender_id === user.id ? "mine" : ""}`} key={message.id}>{message.content}<small>{clock(message.created_at)}</small></div>) : <div className="empty-state"><div><div className="empty-illustration"><MessageCircle /></div><h3>شروع یک گفت‌وگوی تازه</h3><p>اولین پیام رو بفرست.</p></div></div>}
+            </div>
+            <form className="message-composer" onSubmit={sendMessage}><textarea className="message-input" value={messageText} onChange={(e) => setMessageText(e.target.value)} onKeyDown={onMessageKeyDown} rows={1} maxLength={4000} placeholder="پیامت رو بنویس…" aria-label="متن پیام" /><button className="send-button" disabled={busy || !messageText.trim()} type="submit" aria-label="ارسال پیام">{busy ? <LoaderCircle size={17} className="spin" /> : <Send size={17} />}</button></form>
+          </> : <div className="empty-state"><div><div className="empty-illustration"><MessageCircle /></div><h3>یک گفت‌وگو انتخاب کن</h3><p>یا با واردکردن نام کاربری یکی از دوستان، گفت‌وگوی تازه‌ای بساز.</p></div></div>}
+        </div>
+      </section>
+    </>
+  );
+
+  const renderFriends = () => (
+    <>
+      <div className="page-heading"><div><span className="mini-label">YOUR PEOPLE</span><h1>دوستان</h1><p>ارتباط‌های خودت رو مدیریت کن و برای گفت‌وگو دعوت بفرست.</p></div><form className="inline-form" onSubmit={addFriend}><input className="text-input" value={friendUsername} onChange={(e) => setFriendUsername(e.target.value.toLowerCase())} placeholder="@username" aria-label="نام کاربری برای افزودن" /><button className="primary-button small" type="submit" disabled={busy || !friendUsername.trim()}><Plus size={15} /> افزودن دوست</button></form></div>
+      {incomingRequests.length > 0 && <><div className="section-row"><h3>درخواست‌های دریافتی</h3><span className="badge-soft">{incomingRequests.length} درخواست</span></div><div className="list-stack">{incomingRequests.map((item) => { const person = item.requester; return <div className="friend-row" key={item.id}><span className="avatar">{initials(person?.display_name)}</span><div className="friend-copy"><strong>{person?.display_name || "کاربر NEXUS"}</strong><small>@{person?.username}</small></div><button className="secondary-button" onClick={() => void acceptFriend(item.id)}><Check size={15} /> پذیرش</button></div>; })}</div></>}
+      <div className="section-row"><h3>فهرست دوستان</h3><small>{acceptedFriends.length} نفر</small></div>
+      {acceptedFriends.length ? <div className="list-stack">{acceptedFriends.map((item) => { const person = item.requester_id === user.id ? item.addressee : item.requester; return <div className="friend-row" key={item.id}><span className="avatar">{initials(person?.display_name)}</span><div className="friend-copy"><strong>{person?.display_name || "کاربر NEXUS"}</strong><small>@{person?.username}</small></div><span className="badge-soft badge-ready"><CheckCircle2 size={12} /> دوست</span><button className="icon-button" aria-label="شروع گفت‌وگو" onClick={() => person && void startConversation(person.username)}><MessageCircle size={16} /></button></div>; })}</div> : <div className="panel empty-state"><div><div className="empty-illustration"><Users /></div><h3>هنوز دوستی اضافه نکردی</h3><p>نام کاربری دوستت رو وارد کن تا درخواست ارتباط براش ارسال بشه.</p></div></div>}
+    </>
+  );
+
+  const renderCommunities = () => (
+    <>
+      <div className="page-heading"><div><span className="mini-label">COMMUNITIES</span><h1>کامیونیتی‌ها</h1><p>فضاهای بزرگ‌تر برای جمع‌ها، کانال‌ها و دورهمی‌های منظم.</p></div></div>
+      <div className="panel empty-state"><div><div className="empty-illustration"><Compass /></div><h3>فضاهای کامیونیتی در حال آماده‌سازی‌اند</h3><p>مدل دادهٔ کامیونیتی، عضویت و کانال‌ها در پایگاه داده آماده شده؛ ساخت و مدیریت کامل کانال‌ها در به‌روزرسانی بعدی فعال می‌شود. این بخش فعلاً دکمهٔ نمایشی ندارد.</p></div></div>
+    </>
+  );
+
+  const renderMeet = () => (
+    <>
+      <div className="page-heading"><div><span className="mini-label">VOICE · VIDEO · SCREEN</span><h1>NEXUS Meet</h1><p>اتاق صوتی و تصویری خصوصی برای دورهمی با دوستان.</p></div></div>
+      {activeRoom ? <CallRoom roomName={activeRoom} onClose={() => setActiveRoom("")} /> : <section className="panel call-panel">
+        <div className="call-hero-icon"><Video size={26} /></div><h2>یک اتاق بساز یا به اتاقی بپیوند</h2><p>شناسهٔ اتاق رو با دوستانت به اشتراک بذار. همه باید از همین شناسه استفاده کنن.</p>
+        <form className="call-join-form" onSubmit={(e) => { e.preventDefault(); if (/^[a-zA-Z0-9_-]{3,64}$/.test(roomName.trim())) setActiveRoom(roomName.trim()); else notice("شناسه اتاق باید ۳ تا ۶۴ نویسه انگلیسی، عدد یا خط تیره باشد.", true); }}>
+          <input className="text-input" value={roomName} onChange={(e) => setRoomName(e.target.value.replace(/[^a-zA-Z0-9_-]/g, ""))} placeholder="مثلاً friends-room-01" aria-label="شناسه اتاق تماس" minLength={3} maxLength={64} />
+          <button className="primary-button" type="submit"><Video size={16} /> ورود به اتاق</button>
+        </form>
+        <div className="notice meet-note"><ShieldCheckIcon /> تماس واقعی پس از تنظیم کلیدهای LiveKit در محیط سرور فعال می‌شود. کلید محرمانه هرگز به مرورگر فرستاده نمی‌شود.</div>
+      </section>}
+    </>
+  );
+
+  const renderGaming = () => (
+    <>
+      <div className="page-heading"><div><span className="mini-label">PLAY TOGETHER</span><h1>Gaming Hub</h1><p>برای بازی بعدی گروه بساز، دوستات رو هماهنگ کن و وضعیت آماده‌بودن رو ببین.</p></div></div>
+      <section className="panel gaming-create">
+        <div className="section-row"><div><h3>ساخت گروه بازی</h3><small>بازی رو دستی انتخاب کن؛ بازی داخل NEXUS اجرا نمی‌شه.</small></div><span className="badge-soft"><Gamepad2 size={12} /> Party</span></div>
+        <form className="gaming-form" onSubmit={createParty}><input className="text-input" value={gameTitle} onChange={(e) => setGameTitle(e.target.value)} placeholder="نام بازی، مثلاً Minecraft" minLength={2} maxLength={50} required /><input className="text-input" value={gameNote} onChange={(e) => setGameNote(e.target.value)} placeholder="توضیح کوتاه (اختیاری)" maxLength={180} /><button className="primary-button small" type="submit" disabled={busy}><Plus size={15} /> ساخت گروه</button></form>
+      </section>
+      <div className="section-row"><h3>گروه‌های باز</h3><small>{parties.length} گروه</small></div>
+      {parties.length ? <div className="party-grid">{parties.map((party) => {
+        const mine = party.members?.some((member) => member.user_id === user.id);
+        const mineReady = party.members?.find((member) => member.user_id === user.id)?.is_ready;
+        return <article className="party-card panel" key={party.id}><div className="party-card-top"><span className="quick-icon"><Gamepad2 /></span><span className="badge-soft">{party.members?.length || 0} عضو</span></div><h3>{party.game_title}</h3><p>{party.note || "برای این بازی دورهمی ساخته شده."}</p><small>سازنده: {party.creator?.display_name || "کاربر NEXUS"}</small><div className="party-members">{party.members?.slice(0,5).map((member) => <span title={member.profile?.display_name} key={member.user_id} className={member.is_ready ? "party-dot ready" : "party-dot"}>{initials(member.profile?.display_name)}</span>)}</div><div className="party-actions">{mine ? <button className="secondary-button" onClick={() => void readyParty(party.id)}>{mineReady ? <CheckCircle2 size={14} /> : <Clock3 size={14} />}{mineReady ? "آماده‌ام" : "اعلام آمادگی"}</button> : <button className="primary-button small" onClick={() => void joinParty(party.id)}>پیوستن</button>}</div></article>;
+      })}</div> : <div className="panel empty-state"><div><div className="empty-illustration"><Gamepad2 /></div><h3>هنوز گروه بازی فعالی نیست</h3><p>اولین گروه رو بساز تا دوستات بتونن بهش بپیوندن.</p></div></div>}
+    </>
+  );
+
+  const renderProfile = () => (
+    <>
+      <div className="page-heading"><div><span className="mini-label">ACCOUNT</span><h1>حساب کاربری</h1><p>مشخصات حساب و تنظیمات نشست فعلی.</p></div></div>
+      <section className="panel profile-panel"><span className="avatar profile-avatar">{initials(user.displayName)}</span><div><h2>{user.displayName}</h2><p>@{user.username}</p><span className="badge-soft badge-ready"><CheckCircle2 size={12} /> حساب فعال</span></div></section>
+      <section className="panel settings-row"><div><strong>نشست امن</strong><small>ورود با کوکی HTTP-only و انقضای ۳۰ روزه</small></div><span className="badge-soft badge-ready"><ShieldCheckIcon /> فعال</span></section>
+      <section className="panel settings-row"><div><strong>امضای سازنده</strong><small>Created by Shayan_ZP</small></div><Sparkles size={18} color="#8acaff" /></section>
+      <button className="logout-button" onClick={() => void logout()}><LogOut size={16} /> خروج از حساب</button>
+    </>
+  );
+
+  return (
+    <div className="workspace">
+      <aside className="sidebar">
+        <a href="/workspace" className="brand-lockup"><span className="brand-mark">N</span><span>NEXUS<span className="brand-dot">.</span></span></a>
+        <div className="sidebar-label">MAIN</div>
+        <nav className="nav-list">{navItems.filter((item) => item.section === "MAIN").map((item) => <button key={item.id} className={`nav-item ${activeView === item.id ? "active" : ""}`} onClick={() => changeView(item.id)}><item.icon size={18} />{item.label}</button>)}</nav>
+        <div className="sidebar-label" style={{ marginTop: 27 }}>EXPLORE</div>
+        <nav className="nav-list">{navItems.filter((item) => item.section === "EXPLORE").map((item) => <button key={item.id} className={`nav-item ${activeView === item.id ? "active" : ""}`} onClick={() => changeView(item.id)}><item.icon size={18} />{item.label}</button>)}</nav>
+        <div className="nav-spacer" />
+        <div className="sidebar-bottom">
+          <div className="sidebar-status"><div className="status-row"><span className="status-dot" /> هستهٔ ارتباطی NEXUS</div><p>حساب و گفت‌وگوها از یک پایگاه داده استفاده می‌کنند.</p></div>
+          <button className={`nav-item ${activeView === "profile" ? "active" : ""}`} onClick={() => changeView("profile")}><Settings2 size={18} /> تنظیمات</button>
+          <div className="user-card"><span className="avatar">{initials(user.displayName)}</span><div className="user-card-copy"><strong>{user.displayName}</strong><small>@{user.username}</small></div><button className="icon-button" onClick={() => void logout()} aria-label="خروج"><LogOut size={15} /></button></div>
+        </div>
+      </aside>
+
+      <main className="workspace-main">
+        <header className="topbar">
+          <div className="topbar-title"><small>THURSDAY, YOUR SPACE IS READY</small><strong>{viewTitles[activeView]}</strong></div>
+          <div className="topbar-actions"><label className="search-box"><Search size={15} /><input placeholder="جست‌وجو…" aria-label="جست‌وجو" /></label><button className="icon-button" aria-label="اعلان‌ها"><Bell size={17} /></button><button className="icon-button profile-shortcut" onClick={() => changeView("profile")} aria-label="پروفایل"><span>{initials(user.displayName)}</span></button></div>
+        </header>
+        <div className="content-wrap">
+          {toast && <div className="toast">{toast}</div>}{error && <div className="form-error">{error}</div>}
+          {activeView === "home" && renderHome()}
+          {activeView === "messages" && renderMessages()}
+          {activeView === "friends" && renderFriends()}
+          {activeView === "communities" && renderCommunities()}
+          {activeView === "meet" && renderMeet()}
+          {activeView === "gaming" && renderGaming()}
+          {activeView === "profile" && renderProfile()}
+          <footer className="workspace-footer"><span>NEXUS <i>V1</i></span><span>Created by <strong>Shayan_ZP</strong></span></footer>
+        </div>
+      </main>
+
+      <nav className="mobile-nav">
+        {[navItems[0], navItems[1], navItems[2], navItems[4], navItems[5]].map((item) => <button key={item.id} className={activeView === item.id ? "active" : ""} onClick={() => changeView(item.id)}><item.icon size={19} /><span>{item.id === "gaming" ? "Gaming" : item.label}</span></button>)}
+      </nav>
+    </div>
+  );
+}
+
+function ShieldCheckIcon() {
+  return <span aria-hidden="true">🔒</span>;
+}
