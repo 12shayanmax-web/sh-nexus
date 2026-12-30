@@ -32,8 +32,8 @@ export function AuthForm({ mode }: { mode: Mode }) {
       }
       if (!response.ok) { setError(result.error || "ورود انجام نشد. دوباره تلاش کن."); return; }
       router.replace("/workspace"); router.refresh();
-    } catch {
-      setError("ارتباط با سرور برقرار نشد. اتصال اینترنت را بررسی کن.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "ارتباط با سرور برقرار نشد. اتصال اینترنت را بررسی کن.");
     } finally { setBusy(false); }
   }
 
