@@ -228,7 +228,9 @@ export function NexusShell() {
   async function startConversation(username: string) {
     setBusy(true);
     try {
-      const response = await nexusFetch("/api/conversations", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username }) });
+      const usernames = username.split(",").map((item) => item.trim().toLowerCase()).filter(Boolean);
+      const payload = usernames.length > 1 ? { usernames, title: "گروه دوستان" } : { username: usernames[0] };
+      const response = await nexusFetch("/api/conversations", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
       const data = await response.json();
       if (!response.ok) { notice(data.error || "ساخت گفت‌وگو انجام نشد.", true); return; }
       await loadConversations();
@@ -368,7 +370,7 @@ export function NexusShell() {
 
   const renderMessages = () => (
     <>
-      <div className="page-heading"><div><span className="mini-label">MESSAGES</span><h1>پیام‌ها</h1><p>گفت‌وگوهای خصوصی تو، در یک جای مرتب.</p></div><form className="inline-form" onSubmit={(e) => { e.preventDefault(); void startConversation(newChatUsername); }}><input className="text-input" value={newChatUsername} onChange={(e) => setNewChatUsername(e.target.value.toLowerCase())} placeholder="نام کاربری دوست" aria-label="نام کاربری دوست" /><button className="primary-button small" type="submit" disabled={busy || !newChatUsername.trim()}><Plus size={15} /> گفت‌وگوی جدید</button></form></div>
+      <div className="page-heading"><div><span className="mini-label">MESSAGES</span><h1>پیام‌ها</h1><p>گفت‌وگوهای خصوصی تو، در یک جای مرتب.</p></div><form className="inline-form" onSubmit={(e) => { e.preventDefault(); void startConversation(newChatUsername); }}><input className="text-input" value={newChatUsername} onChange={(e) => setNewChatUsername(e.target.value.toLowerCase())} placeholder="نام کاربری؛ برای گروه با , جدا کن" aria-label="نام کاربری یا اعضای گروه" /><button className="primary-button small" type="submit" disabled={busy || !newChatUsername.trim()}><Plus size={15} /> گفت‌وگوی جدید</button></form></div>
       <section className="panel chat-layout">
         <div className={selectedConversation ? "chat-list mobile-hidden" : "chat-list"}>
           <div className="chat-list-head"><strong>گفت‌وگوها</strong><p>{conversations.length} گفت‌وگوی فعال</p><div className="search-box chat-search"><Search size={15} /><input value={chatSearch} onChange={(e) => setChatSearch(e.target.value)} placeholder="جست‌وجو در فهرست" /></div></div>
@@ -376,7 +378,7 @@ export function NexusShell() {
         </div>
         <div className={selectedConversation ? "chat-window" : "chat-window mobile-hidden"}>
           {selectedConversation ? <>
-            <header className="chat-window-head"><button className="icon-button mobile-back" onClick={() => setSelectedConversation(null)} aria-label="بازگشت"><ArrowLeft size={17} /></button><span className="avatar">{initials(selectedConversation.title)}</span><div><strong>{selectedConversation.title}</strong><small>{selectedConversation.peer ? `@${selectedConversation.peer.username}` : "گفت‌وگوی خصوصی"}</small></div><button className="icon-button chat-call-button" onClick={() => { const room = `chat-${selectedConversation.id.slice(0, 12)}`; setRoomName(room); setActiveRoom(room); changeView("meet"); }} aria-label="شروع تماس"><Video size={17} /></button></header>
+            <header className="chat-window-head"><button className="icon-button mobile-back" onClick={() => setSelectedConversation(null)} aria-label="بازگشت"><ArrowLeft size={17} /></button><span className="avatar">{initials(selectedConversation.title)}</span><div><strong>{selectedConversation.title}</strong><small>{selectedConversation.kind === "group" ? "گفت‌وگوی گروهی" : selectedConversation.peer ? `@${selectedConversation.peer.username}` : "گفت‌وگوی خصوصی"}</small></div><button className="icon-button chat-call-button" onClick={() => { const room = `chat-${selectedConversation.id.slice(0, 12)}`; setRoomName(room); setActiveRoom(room); changeView("meet"); }} aria-label="شروع تماس"><Video size={17} /></button></header>
             <div className="message-scroll">
               {messages.length ? messages.map((message) => <div className={`message-bubble ${message.sender_id === user.id ? "mine" : ""}`} key={message.id}>{message.content}<small>{clock(message.created_at)}</small></div>) : <div className="empty-state"><div><div className="empty-illustration"><MessageCircle /></div><h3>شروع یک گفت‌وگوی تازه</h3><p>اولین پیام رو بفرست.</p></div></div>}
             </div>
