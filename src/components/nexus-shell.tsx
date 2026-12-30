@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type KeyboardEvent } from "react";
 import {
-  ArrowLeft, Check, CheckCircle2, Clock3, Compass, Gamepad2,
+  ArrowLeft, Check, CheckCircle2, Clock3, Compass, Gamepad2, Headphones,
   LayoutDashboard, LoaderCircle, LogOut, MessageCircle, MessageSquare,
   Plus, Search, Send, Settings2, ShieldCheck, Sparkles, Users, UsersRound, Video, type LucideIcon,
 } from "lucide-react";
