@@ -36,8 +36,28 @@ export async function POST(request: NextRequest) {
   if (!user) return NextResponse.json({ error: "وارد حساب نشده‌ای." }, { status: 401 });
   const db = getAdminClient();
   if (!db) return NextResponse.json({ error: "دیتابیس تنظیم نشده است." }, { status: 503 });
-  let body: { username?: string };
+  let body: { username?: string; usernames?: string[]; title?: string };
   try { body = await request.json(); } catch { return NextResponse.json({ error: "اطلاعات نامعتبر است." }, { status: 400 }); }
+
+  if (Array.isArray(body.usernames)) {
+    const usernames = [...new Set(body.usernames.map((item) => String(item).trim().toLowerCase()))];
+    const title = (body.title || "گروه دوستان").trim();
+    if (usernames.length < 2 || usernames.length > 14 || usernames.some((name) => !/^[a-z0-9_]{3,24}$/.test(name))) {
+      return NextResponse.json({ error: "برای گروه، ۲ تا ۱۴ نام کاربری معتبر وارد کن." }, { status: 400 });
+    }
+    if (title.length < 2 || title.length > 60) return NextResponse.json({ error: "نام گروه باید بین ۲ تا ۶۰ نویسه باشد." }, { status: 400 });
+    const { data: profiles, error: profileError } = await db.from("profiles").select("id, username").in("username", usernames);
+    if (profileError || !profiles || profiles.length !== usernames.length) return NextResponse.json({ error: "حداقل یکی از کاربران پیدا نشد." }, { status: 404 });
+    if (profiles.some((profile) => profile.id === user.id)) return NextResponse.json({ error: "نام کاربری خودت را در فهرست اعضای گروه ننویس." }, { status: 400 });
+    const { data: conversationId, error } = await db.rpc("create_group_conversation", {
+      p_creator_id: user.id,
+      p_member_ids: profiles.map((profile) => profile.id),
+      p_title: title,
+    });
+    if (error || !conversationId) return NextResponse.json({ error: "همه اعضا باید از قبل دوست تأییدشده باشند." }, { status: 403 });
+    return NextResponse.json({ conversationId }, { status: 201 });
+  }
+
   const username = (body.username || "").trim().toLowerCase();
   if (!/^[a-z0-9_]{3,24}$/.test(username)) return NextResponse.json({ error: "نام کاربری معتبر نیست." }, { status: 400 });
   const { data: target } = await db.from("profiles").select("id").eq("username", username).maybeSingle();
