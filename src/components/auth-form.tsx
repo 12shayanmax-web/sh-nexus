@@ -3,7 +3,8 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Eye, EyeOff, LoaderCircle, LockKeyhole, Sparkles, UserRound } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff, LoaderCircle, LockKeyhole, Sparkles, UserRound, FlaskConical } from "lucide-react";
+import { demoAuthenticate, demoQuickLogin } from "@/lib/demo-store";
 
 type Mode = "login" | "register";
 export function AuthForm({ mode }: { mode: Mode }) {
@@ -24,6 +25,11 @@ export function AuthForm({ mode }: { mode: Mode }) {
         body: JSON.stringify({ username, password, displayName }),
       });
       const result = await response.json();
+      if (response.status === 503) {
+        await demoAuthenticate(isRegister ? "register" : "login", { username, password, displayName });
+        router.replace("/workspace"); router.refresh();
+        return;
+      }
       if (!response.ok) { setError(result.error || "ورود انجام نشد. دوباره تلاش کن."); return; }
       router.replace("/workspace"); router.refresh();
     } catch {
@@ -56,9 +62,13 @@ export function AuthForm({ mode }: { mode: Mode }) {
             <label className="field"><span>رمز عبور</span><div className="field-control"><LockKeyhole size={17} /><input value={password} onChange={(e) => setPassword(e.target.value)} type={showPassword ? "text" : "password"} placeholder="رمز عبور" autoComplete={isRegister ? "new-password" : "current-password"} minLength={isRegister ? 10 : 1} maxLength={72} required /><button type="button" className="visibility-button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? "مخفی کردن رمز" : "نمایش رمز"}>{showPassword ? <EyeOff size={17} /> : <Eye size={17} />}</button></div>{isRegister && <small>برای امنیت، حداقل ۱۰ نویسه انتخاب کن.</small>}</label>
             {error && <div className="form-error" role="alert">{error}</div>}
             <button className="primary-button auth-submit" type="submit" disabled={busy}>{busy ? <LoaderCircle className="spin" size={18} /> : <>{isRegister ? "ساخت حساب" : "ورود به NEXUS"} <ArrowLeft size={17} /></>}</button>
+            <button className="secondary-button demo-login-button" type="button" onClick={() => {
+              demoQuickLogin();
+              router.replace("/workspace"); router.refresh();
+            }}><FlaskConical size={16} /> ورود سریع به محیط آزمایشی</button>
           </form>
           <div className="auth-switch">{isRegister ? "قبلاً حساب ساختی؟" : "هنوز حساب نداری؟"}<Link href={isRegister ? "/login" : "/register"}>{isRegister ? "وارد شو" : "ساخت حساب"}</Link></div>
-          <div className="auth-security-note"><LockKeyhole size={13} /> ورود فقط با نام کاربری و رمز عبور؛ بدون نیاز به ایمیل</div>
+          <div className="auth-security-note"><LockKeyhole size={13} /> بدون دیتابیس: ورود آزمایشی روی همین مرورگر ذخیره می‌شود.</div>
         </div></section>
       </div>
     </main>
