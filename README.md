@@ -21,6 +21,17 @@ A responsive, installable web app for private conversations, friends, communitie
 ## Deploy a database-free demo
 A Render Blueprint is included in `render.yaml`. Connect this repository in Render and create the web service from the Blueprint. The first deployment needs no database or LiveKit environment variables; the app will offer the local demo login automatically. A free Render service may sleep when idle and needs a short wake-up on the next visit.
 
+## Deploy to Cloudflare Workers
+
+This repository uses the OpenNext Cloudflare adapter. In Cloudflare Workers Builds, use:
+
+- Build command: `npx @opennextjs/cloudflare build`
+- Deploy command: `npx @opennextjs/cloudflare deploy`
+- Root directory: `/`
+- Do not set a Pages-style static output directory; Wrangler reads `wrangler.jsonc` and deploys `.open-next/worker.js`.
+
+The build requires Node.js 22.22 or newer. The database is optional for the demo build; without Supabase credentials, shared accounts and cross-device synchronization remain unavailable. Configure private environment variables in Cloudflare only when you are ready to connect those services.
+
 ## Setup
 1. Use Node.js 20.9 or newer and install dependencies with `npm install`.
 2. Create a Supabase project.
