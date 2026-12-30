@@ -97,7 +97,7 @@ export async function nexusFetch(input: RequestInfo | URL, init?: RequestInit): 
         return { conversationId };
       });
       if (!result) return fail("حالت آزمایشی فعال نیست.", 401);
-      if ("error" in result) return fail(result.error, 403);
+      if ("error" in result && typeof result.error === "string") return fail(result.error, 403);
       return json(result, 201);
     }
 
@@ -121,7 +121,7 @@ export async function nexusFetch(input: RequestInfo | URL, init?: RequestInit): 
       return { conversationId };
     });
     if (!result) return fail("حالت آزمایشی فعال نیست.", 401);
-    if ("error" in result) return fail(result.error, 403);
+    if ("error" in result && typeof result.error === "string") return fail(result.error, 403);
     return json(result, 201);
   }
 
