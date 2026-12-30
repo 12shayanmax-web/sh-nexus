@@ -36,10 +36,11 @@ A responsive, installable web app for private conversations, friends, communitie
 - Responsive desktop/mobile workspace and installable PWA manifest
 - Username-only registration and login, password hashing, expiring server sessions and auth rate limiting
 - Friend requests and direct conversations
-- Persisted text messages with membership checks
+- Persisted private messages and community text-channel messages with membership checks
+- Community creation, invite codes, membership and text/voice channel records
 - Gaming party creation, join and ready status
 - LiveKit token endpoint and in-call audio/video controls when credentials exist
-- Community data model and responsive entry point; advanced community/channel moderation is a follow-on milestone
+- Community creation, invite-code joining and member-only text channels; advanced roles, moderation and voice-channel orchestration are follow-on milestones
 
 ## Checks
 - `npm run typecheck`
