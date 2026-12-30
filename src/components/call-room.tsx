@@ -96,8 +96,9 @@ export function CallRoom({ roomName, onClose }: { roomName: string; onClose: () 
     window.setTimeout(() => {
       const publication = room.localParticipant.getTrackPublication(Track.Source.Camera);
       if (next && publication?.track && videoRef.current) {
-        publication.track.attach().className = "call-video";
-        videoRef.current.appendChild(publication.track.attach());
+        const video = publication.track.attach();
+        video.className = "call-video";
+        videoRef.current.appendChild(video);
       } else if (!next && publication?.track) {
         publication.track.detach().forEach((element) => element.remove());
       }
