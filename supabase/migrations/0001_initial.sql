@@ -67,6 +67,7 @@ create table if not exists public.communities (
   id uuid primary key default gen_random_uuid(),
   name text not null check (char_length(name) between 2 and 60),
   description text not null default '',
+  invite_code text not null unique default encode(gen_random_bytes(8), 'hex'),
   owner_id uuid not null references public.profiles(id) on delete cascade,
   created_at timestamptz not null default now()
 );
@@ -102,6 +103,15 @@ create table if not exists public.gaming_party_members (
   primary key (party_id, user_id)
 );
 create index if not exists gaming_parties_open_idx on public.gaming_parties(status, created_at desc);
+
+create table if not exists public.channel_messages (
+  id uuid primary key default gen_random_uuid(),
+  channel_id uuid not null references public.channels(id) on delete cascade,
+  sender_id uuid not null references public.profiles(id) on delete cascade,
+  content text not null check (char_length(content) between 1 and 4000),
+  created_at timestamptz not null default now()
+);
+create index if not exists channel_messages_channel_created_idx on public.channel_messages(channel_id, created_at desc);
 
 create table if not exists public.auth_rate_limits (
   rate_key text primary key,
@@ -180,6 +190,7 @@ alter table public.messages enable row level security;
 alter table public.communities enable row level security;
 alter table public.community_members enable row level security;
 alter table public.channels enable row level security;
+alter table public.channel_messages enable row level security;
 alter table public.gaming_parties enable row level security;
 alter table public.gaming_party_members enable row level security;
 alter table public.auth_rate_limits enable row level security;
