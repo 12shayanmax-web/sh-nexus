@@ -36,6 +36,11 @@ export async function POST(request: NextRequest, context: Context) {
   try { body = await request.json(); } catch { return NextResponse.json({ error: "اطلاعات نامعتبر است." }, { status: 400 }); }
   const content = (body.content || "").trim();
   if (!content || content.length > 4000) return NextResponse.json({ error: "پیام باید بین ۱ تا ۴۰۰۰ نویسه باشد." }, { status: 400 });
+  const { data: rateAllowed, error: rateError } = await db.rpc("consume_auth_attempt", {
+    p_key: `dm:${user.id}`, p_max_attempts: 35, p_window_seconds: 60,
+  });
+  if (rateError) return NextResponse.json({ error: "محدودکنندهٔ پیام آماده نیست." }, { status: 503 });
+  if (rateAllowed !== true) return NextResponse.json({ error: "تعداد پیام‌ها در مدت کوتاه زیاد شده است." }, { status: 429 });
   const { data, error } = await db.from("messages").insert({
     conversation_id: conversationId, sender_id: user.id, content,
   }).select("id, content, created_at, sender_id, sender:profiles!messages_sender_id_fkey(username, display_name, avatar_key)").single();
