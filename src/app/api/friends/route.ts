@@ -26,6 +26,11 @@ export async function POST(request: NextRequest) {
   try { body = await request.json(); } catch { return NextResponse.json({ error: "اطلاعات نامعتبر است." }, { status: 400 }); }
   const username = (body.username || "").trim().toLowerCase();
   if (!/^[a-z0-9_]{3,24}$/.test(username)) return NextResponse.json({ error: "نام کاربری معتبر نیست." }, { status: 400 });
+  const { data: rateAllowed, error: rateError } = await db.rpc("consume_auth_attempt", {
+    p_key: `friend:${user.id}`, p_max_attempts: 10, p_window_seconds: 3600,
+  });
+  if (rateError) return NextResponse.json({ error: "محدودکنندهٔ درخواست آماده نیست." }, { status: 503 });
+  if (rateAllowed !== true) return NextResponse.json({ error: "درخواست‌های دوستی زیادی فرستادی. کمی بعد دوباره امتحان کن." }, { status: 429 });
   const { data: target } = await db.from("profiles").select("id, username").eq("username", username).maybeSingle();
   if (!target) return NextResponse.json({ error: "کاربری با این نام پیدا نشد." }, { status: 404 });
   if (target.id === user.id) return NextResponse.json({ error: "نمی‌توانی خودت را اضافه کنی." }, { status: 400 });
