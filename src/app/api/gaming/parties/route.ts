@@ -25,6 +25,11 @@ export async function POST(request: NextRequest) {
   try { body = await request.json(); } catch { return NextResponse.json({ error: "اطلاعات نامعتبر است." }, { status: 400 }); }
   const gameTitle = (body.gameTitle || "").trim();
   const note = (body.note || "").trim();
+  const { data: rateAllowed, error: rateError } = await db.rpc("consume_auth_attempt", {
+    p_key: `party-create:${user.id}`, p_max_attempts: 6, p_window_seconds: 3600,
+  });
+  if (rateError) return NextResponse.json({ error: "محدودکنندهٔ درخواست آماده نیست." }, { status: 503 });
+  if (rateAllowed !== true) return NextResponse.json({ error: "تعداد گروه‌های ساخته‌شده در این ساعت زیاد است." }, { status: 429 });
   if (gameTitle.length < 2 || gameTitle.length > 50 || note.length > 180) return NextResponse.json({ error: "نام بازی یا توضیحات معتبر نیست." }, { status: 400 });
   const { data: party, error } = await db.from("gaming_parties").insert({ creator_id: user.id, game_title: gameTitle, note, status: "open" }).select("id").single();
   if (error || !party) return NextResponse.json({ error: "ساخت گروه بازی انجام نشد." }, { status: 500 });
