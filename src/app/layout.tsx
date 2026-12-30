@@ -1,0 +1,17 @@
+import type { Metadata, Viewport } from "next";
+import "./globals.css";
+
+export const metadata: Metadata = {
+  title: { default: "NEXUS — ارتباطاتت، یک‌جا", template: "%s | NEXUS" },
+  description: "فضایی یکپارچه برای گفت‌وگو، دوستان، کامیونیتی و هماهنگی بازی‌ها.",
+  applicationName: "NEXUS",
+  appleWebApp: { capable: true, statusBarStyle: "black-translucent", title: "NEXUS" },
+  formatDetection: { telephone: false },
+  manifest: "/manifest.webmanifest",
+};
+export const viewport: Viewport = {
+  themeColor: "#080f1d", width: "device-width", initialScale: 1, viewportFit: "cover",
+};
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  return <html lang="fa" dir="rtl"><body>{children}</body></html>;
+}
