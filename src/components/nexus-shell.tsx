@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type KeyboardEvent } from "react";
 import {
-  ArrowLeft, Bell, Check, CheckCircle2, Clock3, Compass, Gamepad2,
+  ArrowLeft, Check, CheckCircle2, Clock3, Compass, Gamepad2,
   LayoutDashboard, LoaderCircle, LogOut, MessageCircle, MessageSquare,
-  Plus, Search, Send, Settings2, Sparkles, Users, UsersRound, Video, type LucideIcon,
+  Plus, Search, Send, Settings2, ShieldCheck, Sparkles, Users, UsersRound, Video, type LucideIcon,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { CallRoom } from "@/components/call-room";
@@ -347,7 +347,7 @@ export function NexusShell() {
       <main className="workspace-main">
         <header className="topbar">
           <div className="topbar-title"><small>THURSDAY, YOUR SPACE IS READY</small><strong>{viewTitles[activeView]}</strong></div>
-          <div className="topbar-actions"><label className="search-box"><Search size={15} /><input placeholder="جست‌وجو…" aria-label="جست‌وجو" /></label><button className="icon-button" aria-label="اعلان‌ها"><Bell size={17} /></button><button className="icon-button profile-shortcut" onClick={() => changeView("profile")} aria-label="پروفایل"><span>{initials(user.displayName)}</span></button></div>
+          <div className="topbar-actions"><label className="search-box"><Search size={15} /><input placeholder="جست‌وجو در پیام‌ها…" aria-label="جست‌وجو در پیام‌ها" value={chatSearch} onFocus={() => setActiveView("messages")} onChange={(e) => { setChatSearch(e.target.value); setActiveView("messages"); }} /></label><button className="icon-button profile-shortcut" onClick={() => changeView("profile")} aria-label="پروفایل"><span>{initials(user.displayName)}</span></button></div>
         </header>
         <div className="content-wrap">
           {toast && <div className="toast">{toast}</div>}{error && <div className="form-error">{error}</div>}
@@ -363,7 +363,7 @@ export function NexusShell() {
       </main>
 
       <nav className="mobile-nav">
-        {[navItems[0], navItems[1], navItems[2], navItems[4], navItems[5]].map((item) => <button key={item.id} className={activeView === item.id ? "active" : ""} onClick={() => changeView(item.id)}><item.icon size={19} /><span>{item.id === "gaming" ? "Gaming" : item.label}</span></button>)}
+        {[navItems[0], navItems[1], navItems[2], navItems[3], navItems[4], navItems[5]].map((item) => <button key={item.id} className={activeView === item.id ? "active" : ""} onClick={() => changeView(item.id)}><item.icon size={19} /><span>{item.id === "gaming" ? "Gaming" : item.label}</span></button>)}
       </nav>
     </div>
   );
