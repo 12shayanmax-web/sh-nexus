@@ -32,6 +32,16 @@ A responsive, installable web app for private conversations, friends, communitie
 - The SQL migration enables RLS and does not grant browser/anonymous table access. API routes use the server-only service-role client and check each session and membership.
 - The in-memory frontend is not a substitute for a configured database. Without Supabase, authentication and synchronized data stay unavailable.
 
+## Test without a database (Demo mode)
+1. Deploy/build the app normally; no Supabase environment variables are required just to preview it.
+2. Open the app and choose **ورود سریع به محیط آزمایشی**.
+3. The seeded demo account includes sample friends, a pending request, a conversation, a community, a text/voice channel and a gaming party.
+4. You can add demo friends (`mika` or `daniyal`), accept the incoming request, message, create communities/channels and gaming parties.
+5. Demo data is stored in that browser's local storage only. It is not shared with other devices/users. Use the Demo banner's reset action to clear it.
+6. NEXUS Meet in Demo mode is a local device preview only; it checks the current device's camera, microphone and screen-sharing permissions. It does not connect to another participant.
+
+Normal username registration/login also falls back to local demo accounts if the server responds that the database is not configured. These demo credentials are browser-local and are not production accounts.
+
 ## What v1 includes
 - Responsive desktop/mobile workspace and installable PWA manifest
 - Username-only registration and login, password hashing, expiring server sessions and auth rate limiting
