@@ -2,7 +2,7 @@
 
 import {
   mutateDemo, readDemo, getDemoUser, demoLogout,
-  type DemoUser, type DemoProfile, type DemoConversation, type DemoMessage, type DemoParty, type DemoCommunity, type DemoChannel,
+  type DemoUser, type DemoProfile, type DemoMessage, type DemoParty, type DemoCommunity, type DemoChannel,
 } from "@/lib/demo-store";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
