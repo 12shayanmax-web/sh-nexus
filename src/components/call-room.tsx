@@ -84,15 +84,24 @@ export function CallRoom({ roomName, onClose }: { roomName: string; onClose: () 
     const room = roomRef.current;
     if (!room) return;
     const next = !micOn;
-    await room.localParticipant.setMicrophoneEnabled(next);
-    setMicOn(next);
+    try {
+      await room.localParticipant.setMicrophoneEnabled(next);
+      setMicOn(next); setError("");
+    } catch {
+      setError("دسترسی میکروفون داده نشد. مجوز مرورگر و تنظیمات دستگاه را بررسی کن.");
+    }
   }
   async function toggleCamera() {
     const room = roomRef.current;
     if (!room) return;
     const next = !cameraOn;
-    await room.localParticipant.setCameraEnabled(next);
-    setCameraOn(next);
+    try {
+      await room.localParticipant.setCameraEnabled(next);
+      setCameraOn(next); setError("");
+    } catch {
+      setError("دسترسی دوربین داده نشد یا این قابلیت در مرورگر پشتیبانی نمی‌شود.");
+      return;
+    }
     window.setTimeout(() => {
       const publication = room.localParticipant.getTrackPublication(Track.Source.Camera);
       if (next && publication?.track && videoRef.current) {
@@ -108,8 +117,12 @@ export function CallRoom({ roomName, onClose }: { roomName: string; onClose: () 
     const room = roomRef.current;
     if (!room) return;
     const next = !screenOn;
-    await room.localParticipant.setScreenShareEnabled(next);
-    setScreenOn(next);
+    try {
+      await room.localParticipant.setScreenShareEnabled(next);
+      setScreenOn(next); setError("");
+    } catch {
+      setError("اشتراک صفحه در این مرورگر یا دستگاه در دسترس نیست.");
+    }
   }
 
   return (
@@ -121,6 +134,7 @@ export function CallRoom({ roomName, onClose }: { roomName: string; onClose: () 
       {status === "connecting" && <div className="empty-state"><div className="empty-illustration"><LoaderCircle className="spin" /></div><h3>در حال اتصال به اتاق…</h3><p>درخواست دسترسی میکروفون را در مرورگر تأیید کن.</p></div>}
       {status === "error" && <div className="empty-state"><div className="empty-illustration"><VideoOff /></div><h3>اتصال برقرار نشد</h3><p>{error}</p></div>}
       {status === "connected" && <>
+        {error && <div className="form-error" role="alert">{error}</div>}
         <div className="call-videos" ref={videoRef} />
         <div ref={audioRef} aria-hidden="true" />
         <div className="call-roster"><Users size={15} /> {count} نفر در اتاق</div>
