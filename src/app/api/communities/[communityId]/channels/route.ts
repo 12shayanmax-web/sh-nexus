@@ -30,9 +30,9 @@ export async function POST(request: NextRequest, context: Context) {
   if (!member || !["owner", "admin"].includes(member.role)) return NextResponse.json({ error: "اجازه مدیریت کانال‌ها را نداری." }, { status: 403 });
   let body: { name?: string; kind?: string };
   try { body = await request.json(); } catch { return NextResponse.json({ error: "اطلاعات نامعتبر است." }, { status: 400 }); }
-  const name = (body.name || "").trim().toLowerCase().replace(/[^a-z0-9_-]/g, "-").replace(/-+/g, "-");
+  const name = (body.name || "").trim().replace(/\s+/g, "-");
   const kind = body.kind || "text";
-  if (!/^[a-z0-9_-]{1,50}$/.test(name) || !["text", "voice", "video", "gaming"].includes(kind)) return NextResponse.json({ error: "نام یا نوع کانال معتبر نیست." }, { status: 400 });
+  if (!/^[\p{L}\p{N}_-]{1,50}$/u.test(name) || !["text", "voice", "video", "gaming"].includes(kind)) return NextResponse.json({ error: "نام یا نوع کانال معتبر نیست." }, { status: 400 });
   const { data, error } = await db.from("channels").insert({ community_id: communityId, name, kind }).select("id, name, kind, position").single();
   if (error) return NextResponse.json({ error: "ساخت کانال انجام نشد." }, { status: 500 });
   return NextResponse.json({ channel: data }, { status: 201 });
