@@ -39,7 +39,7 @@ A Render Blueprint is included in `render.yaml`. Connect this repository in Rend
 1. Deploy/build the app normally; no Supabase environment variables are required just to preview it.
 2. Open the app and choose **ورود سریع به محیط آزمایشی**.
 3. The seeded demo account includes sample friends, a pending request, a conversation, a community, a text/voice channel and a gaming party.
-4. You can add demo friends (`mika` or `daniyal`), accept the incoming request, message, create communities/channels and gaming parties.
+4. You can add demo friends (`mika` or `daniyal`), accept the incoming request from `nika`, start direct chats, create a group chat by entering multiple accepted usernames separated with commas (for example `armin,nika`), message, create communities/channels and gaming parties.
 5. Demo data is stored in that browser's local storage only. It is not shared with other devices/users. Use the Demo banner's reset action to clear it.
 6. NEXUS Meet in Demo mode is a local device preview only; it checks the current device's camera, microphone and screen-sharing permissions. It does not connect to another participant.
 
@@ -48,7 +48,7 @@ Normal username registration/login also falls back to local demo accounts if the
 ## What v1 includes
 - Responsive desktop/mobile workspace and installable PWA manifest
 - Username-only registration and login, password hashing, expiring server sessions and auth rate limiting
-- Friend requests and direct conversations
+- Friend requests, direct chats and group conversations with accepted friends
 - Persisted private messages and community text-channel messages with membership checks
 - Community creation, invite codes, membership and text/voice channel records
 - Gaming party creation, join and ready status
