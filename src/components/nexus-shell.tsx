@@ -2,10 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type KeyboardEvent } from "react";
 import {
-  ArrowLeft, ArrowUpRight, Bell, Check, CheckCircle2, Clock3, Compass, Gamepad2,
-  Headphones, LayoutDashboard, LoaderCircle, LogOut, MessageCircle, MessageSquare,
-  Mic, Plus, Radio, Search, Send, Settings2, Sparkles, Users, UsersRound, Video,
-  Volume2, Zap, type LucideIcon,
+  ArrowLeft, Bell, Check, CheckCircle2, Clock3, Compass, Gamepad2,
+  LayoutDashboard, LoaderCircle, LogOut, MessageCircle, MessageSquare,
+  Plus, Search, Send, Settings2, Sparkles, Users, UsersRound, Video, type LucideIcon,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { CallRoom } from "@/components/call-room";
