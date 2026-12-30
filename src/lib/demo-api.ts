@@ -74,6 +74,33 @@ export async function nexusFetch(input: RequestInfo | URL, init?: RequestInit): 
     return json({ conversations: readDemo((state) => state.conversations) || [] });
   }
   if (path === "/api/conversations" && method === "POST") {
+    const requestedNames = Array.isArray(body.usernames)
+      ? [...new Set(body.usernames.map((item) => String(item).trim().toLowerCase()))]
+      : null;
+    if (requestedNames) {
+      if (requestedNames.length < 2 || requestedNames.length > 14 || requestedNames.some((name) => !/^[a-z0-9_]{3,24}$/.test(name))) {
+        return fail("برای گروه، ۲ تا ۱۴ نام کاربری معتبر وارد کن.");
+      }
+      const title = String(body.title || "گروه دوستان").trim();
+      if (title.length < 2 || title.length > 60) return fail("نام گروه باید بین ۲ تا ۶۰ نویسه باشد.");
+      const result = mutateDemo((state, user) => {
+        const profiles = requestedNames.map((username) => state.friendships.find((item) => item.status === "accepted" && (
+          (item.requester_id === user.id && item.addressee.username === username) ||
+          (item.addressee_id === user.id && item.requester.username === username)
+        ))).filter(Boolean).map((friend) => friend!.requester_id === user.id ? friend!.addressee : friend!.requester);
+        if (profiles.length !== requestedNames.length) return { error: "همه اعضای گروه باید دوست تأییدشده باشند." };
+        const conversationId = id("group_conversation");
+        state.conversations.unshift({
+          id: conversationId, title, kind: "group", peer: null, lastMessage: "", updatedAt: stamp(),
+        });
+        state.messages[conversationId] = [];
+        return { conversationId };
+      });
+      if (!result) return fail("حالت آزمایشی فعال نیست.", 401);
+      if ("error" in result) return fail(result.error, 403);
+      return json(result, 201);
+    }
+
     const username = String(body.username || "").toLowerCase();
     const result = mutateDemo((state, user) => {
       const friend = state.friendships.find((item) => item.status === "accepted" && (
@@ -82,7 +109,7 @@ export async function nexusFetch(input: RequestInfo | URL, init?: RequestInit): 
       ));
       if (!friend) return { error: "برای شروع گفت‌وگو، ابتدا باید درخواست دوستی پذیرفته شود." };
       const profile = friend.requester_id === user.id ? friend.addressee : friend.requester;
-      const existing = state.conversations.find((conversation) => conversation.peer?.id === profile.id);
+      const existing = state.conversations.find((conversation) => conversation.kind === "direct" && conversation.peer?.id === profile.id);
       if (existing) return { conversationId: existing.id };
       const conversationId = id("conversation");
       state.conversations.unshift({
