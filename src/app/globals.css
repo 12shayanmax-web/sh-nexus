@@ -378,3 +378,12 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid 
   .demo-preview-grid { grid-template-columns: 1fr; }
   .demo-preview-tile, .demo-preview-video { min-height: 190px; }
 }
+
+.chat-call-button { margin-right: auto; }
+.party-actions { gap: 8px; flex-wrap: wrap; }
+.demo-hint { margin: -2px 0 14px; padding: 10px 12px; border: 1px solid rgba(105,174,244,.15); border-radius: 10px; background: rgba(70,126,193,.08); color: #8da9c9; font-size: 10px; line-height: 1.8; }
+.demo-hint bdi { color: #b1d9ff; font-weight: 700; direction: ltr; }
+@media (max-width: 760px) {
+  .chat-call-button { margin-right: auto; }
+  .party-actions { gap: 6px; }
+}
