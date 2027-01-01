@@ -10,7 +10,6 @@ import { useRouter } from "next/navigation";
 import { CallRoom } from "@/components/call-room";
 import { nexusFetch } from "@/lib/demo-api";
 import { isDemoMode, clearDemoData } from "@/lib/demo-store";
-import { DemoCallRoom } from "@/components/demo-call-room";
 
 type View = "home" | "messages" | "friends" | "communities" | "meet" | "gaming" | "profile";
 type User = { id: string; username: string; displayName: string; avatarKey: string | null };
@@ -333,41 +332,31 @@ export function NexusShell() {
     router.replace("/login"); router.refresh();
   }
 
-  if (authLoading || !user) return <div className="loading-screen"><LoaderCircle size={26} className="spin" /></div>;
+  if (authLoading || !user) return <div className="loading-screen"><div className="loading-brand"><span className="brand-mark">N</span><strong>NEXUS<span className="brand-dot">.</span></strong><p>به پلتفرم قدرتمند نکسوس خوش آمدید</p><small>ساخته شده توسط شایان</small><i className="loading-progress" /></div></div>;
 
   const renderHome = () => (
     <>
       <section className="hero-card">
         <div className="hero-copy">
-          <span className="mini-label">YOUR SPACE. YOUR PEOPLE.</span>
-          <h2>همه ارتباطاتت، یک‌جا.</h2>
-          <p>از یک گفت‌وگوی ساده تا دورهمی صوتی و هماهنگی بازی؛ فضای خودت رو با دوستات بساز.</p>
+          <span className="mini-label">NEXUS · YOUR COMMUNITY</span>
+          <h2>بازی بهتره، وقتی با همیم.</h2>
+          <p>با دوستات گفتگو کن، وارد دورهمی صوتی شو و گروه بازی خودت رو بساز؛ بدون شلوغی اضافه.</p>
           <div className="hero-buttons">
-            <button className="primary-button small" onClick={() => changeView("messages")}><MessageCircle size={16} /> رفتن به پیام‌ها</button>
-            <button className="secondary-button" onClick={() => changeView("meet")}><Video size={16} /> شروع دورهمی</button>
+            <button className="primary-button small" onClick={() => changeView("meet")}><Headphones size={16} /> شروع دورهمی</button>
+            <button className="secondary-button" onClick={() => changeView("messages")}><MessageCircle size={16} /> پیام‌ها</button>
           </div>
         </div>
         <div className="hero-orb" aria-hidden="true" />
       </section>
-      <div className="stats-grid">
-        <div className="stat-card"><span className="stat-icon"><MessageSquare size={18} /></span><div><small>گفت‌وگوها</small><strong>{conversations.length}</strong></div></div>
-        <div className="stat-card"><span className="stat-icon"><UsersRound size={18} /></span><div><small>دوستان</small><strong>{acceptedFriends.length}</strong></div></div>
-        <div className="stat-card"><span className="stat-icon"><Gamepad2 size={18} /></span><div><small>گروه‌های بازی باز</small><strong>{parties.length}</strong></div></div>
-      </div>
-      <div className="section-row"><h3>فضاهای NEXUS</h3><small>همه‌چیز به هم متصل، در یک حساب</small></div>
+      <div className="section-row"><h3>فضای خودت رو انتخاب کن</h3><small>چه کاری می‌خوای انجام بدی؟</small></div>
       <div className="quick-grid">
-        <button className="quick-card" onClick={() => changeView("messages")}><span className="quick-icon"><MessageCircle /></span><strong>پیام‌رسانی</strong><p>گفت‌وگوهای خصوصی با دوستانت</p></button>
-        <button className="quick-card" onClick={() => changeView("friends")}><span className="quick-icon"><Users /></span><strong>دوستان</strong><p>درخواست و مدیریت ارتباط‌ها</p></button>
-        <button className="quick-card" onClick={() => changeView("meet")}><span className="quick-icon"><Video /></span><strong>NEXUS Meet</strong><p>تماس صوتی و تصویری گروهی</p></button>
-        <button className="quick-card" onClick={() => changeView("gaming")}><span className="quick-icon"><Gamepad2 /></span><strong>Gaming Hub</strong><p>ساخت مهمانی و هماهنگی بازی</p></button>
-        <button className="quick-card" onClick={() => changeView("communities")}><span className="quick-icon"><Compass /></span><strong>کامیونیتی‌ها</strong><p>فضاهای بزرگ‌تر برای گروه‌ها</p></button>
-        <button className="quick-card" onClick={() => changeView("profile")}><span className="quick-icon"><Settings2 /></span><strong>حساب و تنظیمات</strong><p>پروفایل و خروج امن از حساب</p></button>
+        <button className="quick-card" onClick={() => changeView("messages")}><span className="quick-icon"><MessageCircle /></span><strong>گفت‌وگو</strong><p>چت خصوصی و گروهی با دوستان</p></button>
+        <button className="quick-card" onClick={() => changeView("communities")}><span className="quick-icon"><Compass /></span><strong>کامیونیتی‌ها</strong><p>فضاهای اختصاصی برای جمع‌ها</p></button>
+        <button className="quick-card" onClick={() => changeView("gaming")}><span className="quick-icon"><Gamepad2 /></span><strong>Gaming Hub</strong><p>ساخت گروه و هماهنگی بازی</p></button>
+        <button className="quick-card" onClick={() => changeView("friends")}><span className="quick-icon"><Users /></span><strong>دوستان</strong><p>مدیریت ارتباط‌ها و دعوت‌ها</p></button>
       </div>
-      <div className="section-row"><h3>آخرین گفت‌وگوها</h3><button className="text-link" onClick={() => changeView("messages")}>همه پیام‌ها <ArrowLeft size={13} /></button></div>
-      {conversations.length ? <div className="panel list-stack compact-list">{conversations.slice(0, 3).map((item) => <button className="conversation-item" key={item.id} onClick={() => { setSelectedConversation(item); changeView("messages"); }}><span className="avatar">{initials(item.title)}</span><span className="conversation-meta"><strong>{item.title}</strong><p>{item.lastMessage || "گفت‌وگوی جدید"}</p></span><small>{clock(item.updatedAt)}</small></button>)}</div> : <div className="panel empty-state"><div><div className="empty-illustration"><MessageCircle /></div><h3>هنوز گفت‌وگویی نداری</h3><p>از بخش دوستان، یک نفر رو اضافه کن و اولین گفت‌وگوت رو شروع کن.</p></div></div>}
     </>
   );
-
   const renderMessages = () => (
     <>
       <div className="page-heading"><div><span className="mini-label">MESSAGES</span><h1>پیام‌ها</h1><p>گفت‌وگوهای خصوصی تو، در یک جای مرتب.</p></div><form className="inline-form" onSubmit={(e) => { e.preventDefault(); void startConversation(newChatUsername); }}><input className="text-input" value={newChatUsername} onChange={(e) => setNewChatUsername(e.target.value.toLowerCase())} placeholder="نام کاربری؛ برای گروه با , جدا کن" aria-label="نام کاربری یا اعضای گروه" /><button className="primary-button small" type="submit" disabled={busy || !newChatUsername.trim()}><Plus size={15} /> گفت‌وگوی جدید</button></form></div>
@@ -444,13 +433,13 @@ export function NexusShell() {
   const renderMeet = () => (
     <>
       <div className="page-heading"><div><span className="mini-label">VOICE · VIDEO · SCREEN</span><h1>NEXUS Meet</h1><p>اتاق صوتی و تصویری خصوصی برای دورهمی با دوستان.</p></div></div>
-      {activeRoom ? (demoMode ? <DemoCallRoom roomName={activeRoom} onClose={() => setActiveRoom("")} /> : <CallRoom roomName={activeRoom} onClose={() => setActiveRoom("")} />) : <section className="panel call-panel">
+      {activeRoom ? <CallRoom roomName={activeRoom} participantName={user.displayName} onClose={() => setActiveRoom("")} /> : <section className="panel call-panel">
         <div className="call-hero-icon"><Video size={26} /></div><h2>یک اتاق بساز یا به اتاقی بپیوند</h2><p>شناسهٔ اتاق رو با دوستانت به اشتراک بذار. همه باید از همین شناسه استفاده کنن.</p>
         <form className="call-join-form" onSubmit={(e) => { e.preventDefault(); if (/^[a-zA-Z0-9_-]{3,64}$/.test(roomName.trim())) setActiveRoom(roomName.trim()); else notice("شناسه اتاق باید ۳ تا ۶۴ نویسه انگلیسی، عدد یا خط تیره باشد.", true); }}>
           <input className="text-input" value={roomName} onChange={(e) => setRoomName(e.target.value.replace(/[^a-zA-Z0-9_-]/g, ""))} placeholder="مثلاً friends-room-01" aria-label="شناسه اتاق تماس" minLength={3} maxLength={64} />
           <button className="primary-button" type="submit"><Video size={16} /> ورود به اتاق</button>
         </form>
-        <div className="notice meet-note"><ShieldCheckIcon /> تماس واقعی پس از تنظیم کلیدهای LiveKit در محیط سرور فعال می‌شود. کلید محرمانه هرگز به مرورگر فرستاده نمی‌شود.</div>
+        <div className="notice meet-note"><ShieldCheckIcon /> تماس زنده از LiveKit استفاده می‌کند. هر کسی که شناسه اتاق را داشته باشد می‌تواند به آن بپیوندد؛ شناسه را فقط با افراد مورداعتماد به اشتراک بگذار.</div>
       </section>}
     </>
   );
@@ -475,7 +464,7 @@ export function NexusShell() {
     <>
       <div className="page-heading"><div><span className="mini-label">ACCOUNT</span><h1>حساب کاربری</h1><p>مشخصات حساب و تنظیمات نشست فعلی.</p></div></div>
       <section className="panel profile-panel"><span className="avatar profile-avatar">{initials(user.displayName)}</span><div><h2>{user.displayName}</h2><p>@{user.username}</p><span className="badge-soft badge-ready"><CheckCircle2 size={12} /> حساب فعال</span></div></section>
-      <section className="panel settings-row"><div><strong>نشست امن</strong><small>ورود با کوکی HTTP-only و انقضای ۳۰ روزه</small></div><span className="badge-soft badge-ready"><ShieldCheckIcon /> فعال</span></section>
+      <section className="panel settings-row"><div><strong>ذخیره‌سازی حساب</strong><small>اطلاعات حساب فعلاً فقط در همین مرورگر ذخیره می‌شود.</small></div><span className="badge-soft">محلی</span></section>
       <section className="panel settings-row"><div><strong>امضای سازنده</strong><small>Created by Shayan_ZP</small></div><Sparkles size={18} color="#8acaff" /></section>
       <button className="logout-button" onClick={() => void logout()}><LogOut size={16} /> خروج از حساب</button>
     </>
@@ -491,7 +480,7 @@ export function NexusShell() {
         <nav className="nav-list">{navItems.filter((item) => item.section === "EXPLORE").map((item) => <button key={item.id} className={`nav-item ${activeView === item.id ? "active" : ""}`} onClick={() => changeView(item.id)}><item.icon size={18} />{item.label}</button>)}</nav>
         <div className="nav-spacer" />
         <div className="sidebar-bottom">
-          <div className="sidebar-status"><div className="status-row"><span className="status-dot" /> هستهٔ ارتباطی NEXUS</div><p>حساب و گفت‌وگوها از یک پایگاه داده استفاده می‌کنند.</p></div>
+          <div className="sidebar-status"><div className="status-row"><span className="status-dot" /> هستهٔ ارتباطی NEXUS</div><p>حساب و پیام‌ها فعلاً محلی‌اند؛ تماس زنده از LiveKit عبور می‌کند.</p></div>
           <button className={`nav-item ${activeView === "profile" ? "active" : ""}`} onClick={() => changeView("profile")}><Settings2 size={18} /> تنظیمات</button>
           <div className="user-card"><span className="avatar">{initials(user.displayName)}</span><div className="user-card-copy"><strong>{user.displayName}</strong><small>@{user.username}</small></div><button className="icon-button" onClick={() => void logout()} aria-label="خروج"><LogOut size={15} /></button></div>
         </div>
@@ -503,7 +492,7 @@ export function NexusShell() {
           <div className="topbar-actions"><label className="search-box"><Search size={15} /><input placeholder="جست‌وجو در پیام‌ها…" aria-label="جست‌وجو در پیام‌ها" value={chatSearch} onFocus={() => setActiveView("messages")} onChange={(e) => { setChatSearch(e.target.value); setActiveView("messages"); }} /></label><button className="icon-button" aria-label="اعلان‌ها" onClick={() => notice("در نسخهٔ آزمایشی اعلان خوانده‌نشده‌ای نداری.")}><Bell size={17} /></button><button className="icon-button profile-shortcut" onClick={() => changeView("profile")} aria-label="پروفایل"><span>{initials(user.displayName)}</span></button></div>
         </header>
         <div className="content-wrap">
-          {demoMode && <div className="demo-banner"><FlaskConical size={15} /><span><strong>حالت آزمایشی فعال است</strong> اطلاعات فقط در همین مرورگر ذخیره می‌شوند و به کاربران دیگر همگام نمی‌شوند.</span><button onClick={() => { clearDemoData(); window.location.href = "/login"; }}>بازنشانی</button></div>}
+          {demoMode && <div className="demo-banner"><FlaskConical size={15} /><span><strong>حالت آزمایشی فعال است</strong> حساب، پیام‌ها و فضاها فعلاً فقط در همین مرورگر ذخیره می‌شوند؛ تماس زنده با LiveKit برقرار می‌شود.</span><button onClick={() => { clearDemoData(); window.location.href = "/login"; }}>بازنشانی</button></div>}
       {toast && <div className="toast">{toast}</div>}{error && <div className="form-error">{error}</div>}
           {activeView === "home" && renderHome()}
           {activeView === "messages" && renderMessages()}
