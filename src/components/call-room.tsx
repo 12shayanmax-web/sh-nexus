@@ -64,10 +64,10 @@ export function CallRoom({
     const onSubscribed = (track: LKTrack) => attachTrack(track);
     const onUnsubscribed = (track: LKTrack) => detachTrack(track);
     const onLocalPublished = (publication: { track?: LKTrack | null }) => {
-      if (publication.track) attachTrack(publication.track);
+      if (publication.track?.kind === Track.Kind.Video) attachTrack(publication.track);
     };
     const onLocalUnpublished = (publication: { track?: LKTrack | null; source?: Track.Source }) => {
-      if (publication.track) detachTrack(publication.track);
+      if (publication.track?.kind === Track.Kind.Video) detachTrack(publication.track);
       if (publication.source === Track.Source.ScreenShare) setScreenOn(false);
       if (publication.source === Track.Source.Camera) setCameraOn(false);
     };
