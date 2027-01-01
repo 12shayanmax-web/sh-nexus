@@ -243,11 +243,13 @@ export async function nexusFetch(input: RequestInfo | URL, init?: RequestInit): 
   if (path === "/api/gaming/parties" && method === "POST") {
     const gameTitle = String(body.gameTitle || "").trim();
     const note = String(body.note || "").trim();
-    if (gameTitle.length < 2 || gameTitle.length > 50 || note.length > 180) return fail("نام بازی یا توضیحات معتبر نیست.");
+    const category = String(body.category || "co-op");
+    const allowedCategories = ["co-op", "competitive", "survival", "adventure", "racing", "sandbox"];
+    if (gameTitle.length < 2 || gameTitle.length > 50 || note.length > 180 || !allowedCategories.includes(category)) return fail("نام بازی، سبک یا توضیحات معتبر نیست.");
     const result = mutateDemo((state, user) => {
       const profile = { username: user.username, display_name: user.displayName };
       const party: DemoParty = {
-        id: id("party"), game_title: gameTitle, note,
+        id: id("party"), game_title: gameTitle, game_category: category, note,
         creator: profile, members: [{ user_id: user.id, is_ready: true, profile }],
       };
       state.parties.unshift(party);
