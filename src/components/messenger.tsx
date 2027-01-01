@@ -1,10 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent } from "react";
 import {
-  ArrowLeft, Bell, Bookmark, Check, CheckCheck, ChevronDown, File, FileText, Forward,
-  ImagePlus, Info, Link2, MessageCircle, Mic, MoreHorizontal, Paperclip, Pencil, Phone,
-  Pin, Reply, Search, Send, Smile, Trash2, Video, Volume2, VolumeX, X, Play,
+  ArrowLeft, Bookmark, Check, FileText, Forward, Info, Link2, MessageCircle, Mic,
+  MoreHorizontal, Paperclip, Pencil, Phone, Pin, Reply, Search, Send, Smile, Trash2,
+  Volume2, VolumeX, X,
 } from "lucide-react";
 import Image from "next/image";
 import { nexusFetch } from "@/lib/demo-api";
