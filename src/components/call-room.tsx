@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  Camera, CameraOff, Mic, MicOff, MonitorUp, PhoneOff, Video, VideoOff,
+  Mic, MicOff, MonitorUp, PhoneOff, Video, VideoOff,
   LoaderCircle, Users, RefreshCw, Wifi,
 } from "lucide-react";
 import {
@@ -170,9 +170,6 @@ export function CallRoom({
     try {
       await room.localParticipant.setCameraEnabled(next);
       setCameraOn(next);
-      const publication = room.localParticipant.getTrackPublication(Track.Source.Camera);
-      if (next && publication?.track) attachTrack(publication.track);
-      else if (!next && publication?.track) detachTrack(publication.track);
       setError("");
     } catch {
       setError("دسترسی دوربین فعال نشد. مجوز مرورگر و تنظیمات دستگاه را بررسی کن.");
@@ -187,9 +184,6 @@ export function CallRoom({
     try {
       await room.localParticipant.setScreenShareEnabled(next);
       setScreenOn(next);
-      const publication = room.localParticipant.getTrackPublication(Track.Source.ScreenShare);
-      if (next && publication?.track) attachTrack(publication.track);
-      else if (!next && publication?.track) detachTrack(publication.track);
       setError("");
     } catch {
       setError("اشتراک صفحه در این مرورگر یا دستگاه پشتیبانی نمی‌شود یا لغو شده است.");
