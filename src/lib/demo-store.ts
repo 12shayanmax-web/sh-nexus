@@ -8,7 +8,7 @@ export type DemoMessage = { id: string; content: string; created_at: string; sen
 export type DemoCommunity = { id: string; name: string; description: string; role: string; inviteCode: string | null; createdAt: string };
 export type DemoChannel = { id: string; name: string; kind: "text" | "voice" | "video" | "gaming"; position: number };
 export type DemoChannelMessage = DemoMessage;
-export type DemoParty = { id: string; game_title: string; note: string; creator: { username: string; display_name: string } | null; members: { user_id: string; is_ready: boolean; profile: { username: string; display_name: string } | null }[] };
+export type DemoParty = { id: string; game_title: string; game_category?: string; note: string; creator: { username: string; display_name: string } | null; members: { user_id: string; is_ready: boolean; profile: { username: string; display_name: string } | null }[] };
 type DemoAccount = DemoUser & { salt: string; passwordHash: string };
 type DemoState = {
   version: 1;
@@ -97,7 +97,7 @@ function seedForUser(state: DemoState, user: DemoUser) {
     { id: "demo_channel_msg_2", content: "پیام‌ها در همین مرورگر ذخیره می‌شن.", created_at: new Date(Date.now() - 900_000).toISOString(), sender_id: user.id, sender: { username: user.username, display_name: user.displayName } },
   ];
   state.parties = [{
-    id: "demo_party_minecraft", game_title: "Minecraft", note: "امشب برای ساختن یه دنیای جدید دور هم جمع می‌شیم.",
+    id: "demo_party_minecraft", game_title: "Minecraft", game_category: "sandbox", note: "امشب برای ساختن یه دنیای جدید دور هم جمع می‌شیم.",
     creator: { username: armin.username, display_name: armin.display_name },
     members: [
       { user_id: armin.id, is_ready: true, profile: { username: armin.username, display_name: armin.display_name } },

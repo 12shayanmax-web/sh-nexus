@@ -3,9 +3,10 @@ import { PwaRegister } from "@/components/pwa-register";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "NEXUS — ارتباطاتت، یک‌جا", template: "%s | NEXUS" },
-  description: "فضایی یکپارچه برای گفت‌وگو، دوستان، کامیونیتی و هماهنگی بازی‌ها.",
+  title: { default: "NEXUS — پلتفرم ارتباطی و گیمینگ", template: "%s | NEXUS" },
+  description: "NEXUS؛ فضایی ساده و مدرن برای گفتگو، دورهمی زنده و هماهنگی بازی با دوستان.",
   applicationName: "NEXUS",
+  creator: "Shayan",
   appleWebApp: { capable: true, statusBarStyle: "black-translucent", title: "NEXUS" },
   formatDetection: { telephone: false },
   manifest: "/manifest.webmanifest",
