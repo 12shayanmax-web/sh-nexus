@@ -36,16 +36,13 @@ export function CallRoom({
   const attachTrack = useCallback((track: LKTrack) => {
     const container = track.kind === Track.Kind.Video ? videoRef.current : audioRef.current;
     if (!container) return;
-    const elements = track.attach();
-    elements.forEach((element) => {
-      if (track.kind === Track.Kind.Video) {
-        element.className = "call-video";
-        if (!container.contains(element)) container.appendChild(element);
-      } else {
-        element.style.display = "none";
-        if (!container.contains(element)) container.appendChild(element);
-      }
-    });
+    const element = track.attach();
+    if (track.kind === Track.Kind.Video) {
+      element.className = "call-video";
+    } else {
+      element.style.display = "none";
+    }
+    if (!container.contains(element)) container.appendChild(element);
   }, []);
 
   const detachTrack = useCallback((track: LKTrack) => {
@@ -132,6 +129,7 @@ export function CallRoom({
           setStatus("error");
           setError(cause instanceof Error ? cause.message : "اتصال به سرویس تماس برقرار نشد.");
         }
+        void room.disconnect();
       }
     }
 
