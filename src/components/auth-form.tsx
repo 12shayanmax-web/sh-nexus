@@ -20,17 +20,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setError(""); setBusy(true);
     try {
-      const response = await fetch(`/api/auth/${isRegister ? "register" : "login"}`, {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, password, displayName }),
-      });
-      const result = await response.json();
-      if (response.status === 503) {
-        await demoAuthenticate(isRegister ? "register" : "login", { username, password, displayName });
-        router.replace("/workspace"); router.refresh();
-        return;
-      }
-      if (!response.ok) { setError(result.error || "ورود انجام نشد. دوباره تلاش کن."); return; }
+      await demoAuthenticate(isRegister ? "register" : "login", { username, password, displayName });
       router.replace("/workspace"); router.refresh();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "ارتباط با سرور برقرار نشد. اتصال اینترنت را بررسی کن.");
