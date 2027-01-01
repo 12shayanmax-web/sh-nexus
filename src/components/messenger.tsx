@@ -76,8 +76,6 @@ export function Messenger({
   const [newChatOpen, setNewChatOpen] = useState(false);
   const [newChatUsername, setNewChatUsername] = useState("");
   const [newGroupOpen, setNewGroupOpen] = useState(false);
-  const [groupTitle, setGroupTitle] = useState("");
-  const [groupMembers, setGroupMembers] = useState("");
   const [pinnedChats, setPinnedChats] = useState<string[]>([]);
   const [mutedChats, setMutedChats] = useState<string[]>([]);
   const [unreadChats, setUnreadChats] = useState<string[]>([]);
@@ -87,6 +85,7 @@ export function Messenger({
   const [mobileBackVisible, setMobileBackVisible] = useState(false);
   const messageScrollRef = useRef<HTMLDivElement>(null);
   const messageInputRef = useRef<HTMLTextAreaElement>(null);
+  const draftConversationRef = useRef("");
   const fileInputRef = useRef<HTMLInputElement>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const recordingStreamRef = useRef<MediaStream | null>(null);
@@ -135,12 +134,14 @@ export function Messenger({
       if (!active) return;
       if (selectedId) {
         setUnreadChats((current) => current.filter((id) => id !== selectedId));
+        draftConversationRef.current = selectedId;
         try { setMessageText(localStorage.getItem("nexus.chat.draft." + selectedId) || ""); } catch { setMessageText(""); }
         setReplyTarget(null);
         setEditingMessage(null);
         setPendingAttachment(null);
         setMobileBackVisible(true);
       } else {
+        draftConversationRef.current = "";
         setMobileBackVisible(false);
         setMessageText("");
       }
@@ -149,7 +150,7 @@ export function Messenger({
   }, [selectedId]);
 
   useEffect(() => {
-    if (!selectedId) return;
+    if (!selectedId || draftConversationRef.current !== selectedId) return;
     try { localStorage.setItem("nexus.chat.draft." + selectedId, messageText); } catch { /* Draft remains in memory. */ }
   }, [selectedId, messageText]);
 
@@ -400,18 +401,18 @@ export function Messenger({
             </div>
           </header>
           {messageSearch !== "" && <div className="messenger-message-search"><Search size={15} /><input autoFocus value={messageSearch.trim()} onChange={(event) => setMessageSearch(event.target.value)} placeholder="جست‌وجو در پیام‌های همین گفتگو" /><button type="button" onClick={() => setMessageSearch("")}><X size={15} /></button></div>}
-          {pinnedMessage && <button className="messenger-pinned-banner" type="button" onClick={() => messageScrollRef.current?.scrollTo({ top: 0, behavior: "smooth" })}><Pin size={14} /><span><strong>پیام سنجاق‌شده</strong><small>{pinnedMessage.content || pinnedMessage.attachment?.name}</small></span><X size={14} onClick={(event) => { event.stopPropagation(); void messageAction(pinnedMessage, "pin"); }} /></button>}
+          {pinnedMessage && <button className="messenger-pinned-banner" type="button" onClick={() => document.getElementById("message-" + pinnedMessage.id)?.scrollIntoView({ behavior: "smooth", block: "center" })}><Pin size={14} /><span><strong>پیام سنجاق‌شده</strong><small>{pinnedMessage.content || pinnedMessage.attachment?.name}</small></span><X size={14} onClick={(event) => { event.stopPropagation(); void messageAction(pinnedMessage, "pin"); }} /></button>}
           <div className="messenger-message-scroll" ref={messageScrollRef}>
             {loadingMessages && !messages.length ? <div className="messenger-loading">در حال دریافت پیام‌ها…</div> : null}
             {!visibleMessages.length && !loadingMessages ? <div className="messenger-empty-chat"><span className="messenger-empty-symbol"><MessageCircle size={30} /></span><strong>{messageSearch ? "پیامی با این عبارت پیدا نشد" : "هنوز گفت‌وگویی شروع نشده"}</strong><small>{messageSearch ? "عبارت دیگری را جست‌وجو کن." : "اولین پیام را بفرست و گفت‌وگو را شروع کن."}</small></div> : null}
             {visibleMessages.map((message) => {
               const mine = message.sender_id === user.id;
               const reply = message.reply_to;
-              return <article className={"messenger-message" + (mine ? " mine" : "")} key={message.id}>
+              return <article id={"message-" + message.id} className={"messenger-message" + (mine ? " mine" : "")} key={message.id}>
                 {selectedConversation.kind === "group" && !mine ? <small className="messenger-sender-name">{message.sender?.display_name || "عضو"}</small> : null}
                 <div className="messenger-bubble">
                   {message.forwarded_from ? <div className="messenger-forward-label"><Forward size={12} /> فورواردشده از {message.forwarded_from.conversation_title}</div> : null}
-                  {reply ? <button type="button" className="messenger-reply-preview" onClick={() => { const found = messages.find((item) => item.id === reply.id); if (found) messageScrollRef.current?.scrollTo({ top: 0, behavior: "smooth" }); }}><strong>{reply.sender_name}</strong><span>{reply.content}</span></button> : null}
+                  {reply ? <button type="button" className="messenger-reply-preview" onClick={() => document.getElementById("message-" + reply.id)?.scrollIntoView({ behavior: "smooth", block: "center" })}><strong>{reply.sender_name}</strong><span>{reply.content}</span></button> : null}
                   {message.content ? <p>{message.content}</p> : null}
                   {message.attachment ? renderAttachment(message.attachment) : null}
                   <div className="messenger-bubble-footer"><small>{formatTime(message.created_at)}{message.edited_at ? " · ویرایش‌شده" : ""}</small>{mine ? <span title="در این مرورگر ثبت شد"><Check size={13} /></span> : null}</div>
@@ -456,7 +457,7 @@ export function Messenger({
 
       {newChatOpen ? <div className="messenger-modal-backdrop" role="presentation" onClick={() => setNewChatOpen(false)}><section className="messenger-modal" role="dialog" aria-modal="true" aria-labelledby="new-chat-title" onClick={(event) => event.stopPropagation()}><button className="messenger-modal-close" type="button" onClick={() => setNewChatOpen(false)}><X size={17} /></button><span className="mini-label">NEW CONVERSATION</span><h3 id="new-chat-title">شروع گفت‌وگوی خصوصی</h3><p>نام کاربری دوستت را وارد کن. در حالت آزمایشی باید درخواست دوستی او قبلاً پذیرفته شده باشد.</p><form onSubmit={(event) => void createDirectChat(event)}><input className="text-input" autoFocus value={newChatUsername} onChange={(event) => setNewChatUsername(event.target.value)} placeholder="@username" /><button className="primary-button" type="submit" disabled={busy || !newChatUsername.trim()}><MessageCircle size={15} /> باز کردن گفتگو</button></form></section></div> : null}
 
-      {newGroupOpen ? <div className="messenger-modal-backdrop" role="presentation" onClick={() => setNewGroupOpen(false)}><section className="messenger-modal" role="dialog" aria-modal="true" aria-labelledby="new-group-title" onClick={(event) => event.stopPropagation()}><button className="messenger-modal-close" type="button" onClick={() => setNewGroupOpen(false)}><X size={17} /></button><span className="mini-label">GROUP REQUEST</span><h3 id="new-group-title">درخواست ساخت گروه</h3><p>در نسخه فعلی حساب‌ها و گفتگوها فقط روی همین مرورگر ذخیره می‌شوند. ثبت درخواست و تأیید مدیر به سرویس مشترک سمت سرور و پنل مدیریت نیاز دارد؛ بنابراین هنوز درخواست واقعی ارسال نمی‌شود.</p><input className="text-input" value={groupTitle} onChange={(event) => setGroupTitle(event.target.value)} placeholder="نام پیشنهادی گروه" maxLength={60} /><input className="text-input" value={groupMembers} onChange={(event) => setGroupMembers(event.target.value)} placeholder="نام کاربری اعضا با کاما" /><button className="primary-button" type="button" onClick={() => { setNewGroupOpen(false); notice("برای فعال‌شدن درخواست گروه و تأیید مدیر، ابتدا باید دیتابیس مشترک و پنل مدیریت اضافه شود.", true); }}>متوجه شدم</button></section></div> : null}
+      {newGroupOpen ? <div className="messenger-modal-backdrop" role="presentation" onClick={() => setNewGroupOpen(false)}><section className="messenger-modal" role="dialog" aria-modal="true" aria-labelledby="new-group-title" onClick={(event) => event.stopPropagation()}><button className="messenger-modal-close" type="button" onClick={() => setNewGroupOpen(false)}><X size={17} /></button><span className="mini-label">GROUP REQUEST</span><h3 id="new-group-title">درخواست ساخت گروه</h3><p>در نسخه فعلی حساب‌ها و گفتگوها فقط روی همین مرورگر ذخیره می‌شوند. ثبت درخواست و تأیید مدیر به سرویس مشترک سمت سرور و پنل مدیریت نیاز دارد؛ بنابراین هنوز درخواست واقعی ارسال نمی‌شود.</p><button className="primary-button" type="button" onClick={() => { setNewGroupOpen(false); notice("برای فعال‌شدن درخواست گروه و تأیید مدیر، ابتدا باید دیتابیس مشترک و پنل مدیریت اضافه شود.", true); }}>متوجه شدم</button></section></div> : null}
 
       {forwardMessage ? <div className="messenger-modal-backdrop" role="presentation" onClick={() => setForwardMessage(null)}><section className="messenger-modal" role="dialog" aria-modal="true" aria-labelledby="forward-title" onClick={(event) => event.stopPropagation()}><button className="messenger-modal-close" type="button" onClick={() => setForwardMessage(null)}><X size={17} /></button><span className="mini-label">FORWARD MESSAGE</span><h3 id="forward-title">فوروارد پیام</h3><p>{forwardMessage.content || forwardMessage.attachment?.name}</p><select className="text-input" value={forwardTargetId} onChange={(event) => setForwardTargetId(event.target.value)}><option value="">انتخاب گفت‌وگو</option>{conversations.filter((item) => item.id !== selectedId).map((item) => <option value={item.id} key={item.id}>{item.title}</option>)}</select><button className="primary-button" type="button" disabled={!forwardTargetId} onClick={() => void forwardSelected()}><Forward size={15} /> ارسال به گفت‌وگو</button></section></div> : null}
 
