@@ -474,7 +474,7 @@ export function NexusShell() {
 
   const renderMeet = () => (
     <>
-      <div className="page-heading"><div><span className="mini-label">VOICE · VIDEO · SCREEN</span><h1>NEXUS Meet</h1><p>اتاق صوتی و تصویری خصوصی برای دورهمی با دوستان.</p></div></div>
+      <div className="page-heading"><div><span className="mini-label">VOICE · VIDEO · SCREEN</span><h1>NEXUS Meet</h1><p>فضای صوتی و تصویری زنده برای دورهمی با دوستان.</p></div></div>
       {activeRoom ? <CallRoom roomName={activeRoom} participantName={user.displayName} onClose={() => setActiveRoom("")} /> : <section className="panel call-panel">
         <div className="call-hero-icon"><Video size={26} /></div><h2>یک اتاق بساز یا به اتاقی بپیوند</h2><p>شناسهٔ اتاق رو با دوستانت به اشتراک بذار. همه باید از همین شناسه استفاده کنن.</p>
         <form className="call-join-form" onSubmit={(e) => { e.preventDefault(); if (/^[a-zA-Z0-9_-]{3,64}$/.test(roomName.trim())) setActiveRoom(roomName.trim()); else notice("شناسه اتاق باید ۳ تا ۶۴ نویسه انگلیسی، عدد یا خط تیره باشد.", true); }}>
