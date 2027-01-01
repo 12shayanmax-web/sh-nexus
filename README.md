@@ -1,21 +1,29 @@
 # NEXUS
 **One space. Every connection.**  
-A responsive, installable web app for private conversations, friends, communities, voice/video meetups and gaming coordination.
+A responsive, installable web app for conversations, friends, communities, live meetups and gaming coordination.
 
 **Created by Shayan_ZP**
 
-## Current database-free mode
-NEXUS currently runs in local demo mode while a replacement database is being selected.
-- Username and password accounts are stored in the current browser only.
-- Friends, conversations, communities, channels and gaming parties are local demo data.
-- Data does not sync between users, browsers or devices.
+## Current data and account mode
+NEXUS currently uses a browser-local demo account while a shared database and server-side account system are being selected.
+- Accounts, friends, conversations, communities, channels and gaming parties are stored in the current browser only.
+- This data does not sync between users, browsers or devices.
 - Clearing browser storage removes local demo accounts and content.
-- LiveKit is kept as a separate integration, but real multi-user calls require server-side authentication and LiveKit credentials. The current local demo uses a device preview only.
+- The browser-local demo account is not a production authentication system.
+
+## LiveKit real-time rooms
+LiveKit voice, camera and screen sharing use a server-generated, short-lived access token.
+Configure these environment variables on the server only:
+- `LIVEKIT_URL`
+- `LIVEKIT_API_KEY`
+- `LIVEKIT_API_SECRET`
+
+The API secret must never be exposed to browser code or committed to the repository. Tokens expire after 15 minutes. Current rooms use guest identities because shared account authentication has not been connected yet. Anyone who knows a room ID can currently request access to that room, so this is a testing-stage guest-room flow, not a private production authorization system. Add shared authentication and room membership checks before treating rooms as private.
 
 ## Stack
 - Next.js App Router, React and TypeScript
-- Browser-local demo store for temporary testing
-- LiveKit WebRTC client/server SDK retained for a future real-time integration
+- Browser-local demo store for temporary account and community testing
+- LiveKit browser and server SDKs for real-time audio/video
 - PWA manifest for install on supported browsers
 
 ## Setup
@@ -23,12 +31,13 @@ NEXUS currently runs in local demo mode while a replacement database is being se
 2. Run `npm install`.
 3. Run `npm run dev` and open `http://localhost:3000`.
 4. Use the demo login or create a browser-local account.
+5. Set the three LiveKit environment variables to test cross-device rooms.
 
 ## Deployment
 Build command: `npm install && npm run build`  
 Start command: `npm run start`
 
-No database environment variables are required for the current local demo. A database adapter and secure shared authentication must be added before enabling cross-device accounts, shared messages or real multi-user rooms.
+No database environment variables are required for the browser-local demo. A shared database and server-side authentication adapter are still needed for synchronized accounts, messages, friend lists, communities and private room authorization.
 
 ## Checks
 - `npm run typecheck`
