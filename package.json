@@ -16,7 +16,6 @@
     "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.121.0",
     "bcryptjs": "^3.0.3",
     "livekit-client": "^2.26.3",
     "livekit-server-sdk": "^2.21.0",
