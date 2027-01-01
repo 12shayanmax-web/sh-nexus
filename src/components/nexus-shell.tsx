@@ -487,7 +487,7 @@ export function NexusShell() {
 
   return (
     <div className={"workspace" + (isMessagesView ? " workspace-messages" : "")}>
-      {!isMessagesView && <aside className="sidebar">
+      <aside className="sidebar">
         <a href="/workspace" className="brand-lockup"><span className="brand-mark">N</span><span>NEXUS<span className="brand-dot">.</span></span></a>
         <div className="sidebar-label">MAIN</div>
         <nav className="nav-list">{navItems.filter((item) => item.section === "MAIN").map((item) => <button key={item.id} className={`nav-item ${activeView === item.id ? "active" : ""}`} onClick={() => changeView(item.id)}><item.icon size={18} />{item.label}</button>)}</nav>
@@ -499,7 +499,7 @@ export function NexusShell() {
           <button className={`nav-item ${activeView === "profile" ? "active" : ""}`} onClick={() => changeView("profile")}><Settings2 size={18} /> تنظیمات</button>
           <div className="user-card"><span className="avatar">{initials(user.displayName)}</span><div className="user-card-copy"><strong>{user.displayName}</strong><small>@{user.username}</small></div><button className="icon-button" onClick={() => void logout()} aria-label="خروج"><LogOut size={15} /></button></div>
         </div>
-      </aside>}
+      </aside>
 
       <main className="workspace-main">
         {!isMessagesView && <header className="topbar">
@@ -520,9 +520,9 @@ export function NexusShell() {
         </div>
       </main>
 
-      {!isMessagesView && <nav className="mobile-nav">
+      <nav className="mobile-nav">
         {[navItems[0], navItems[1], navItems[2], navItems[3], navItems[4], navItems[5]].map((item) => <button key={item.id} className={activeView === item.id ? "active" : ""} onClick={() => changeView(item.id)}><item.icon size={19} /><span>{item.id === "gaming" ? "Gaming" : item.label}</span></button>)}
-      </nav>}
+      </nav>
     </div>
   );
 }
