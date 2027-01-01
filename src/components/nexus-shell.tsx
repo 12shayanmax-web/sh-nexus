@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type KeyboardEvent } from "react";
 import {
   ArrowLeft, Bell, Check, CheckCircle2, Clock3, Compass, FlaskConical, Gamepad2, Headphones,
-  LayoutDashboard, LoaderCircle, LogOut, MessageCircle,
-  Plus, Search, Send, Settings2, Sparkles, Users, UsersRound, Video, type LucideIcon,
+  LayoutDashboard, LoaderCircle, LogOut, MessageCircle, Moon, Newspaper,
+  Plus, Search, Send, Settings2, Sparkles, Sun, Users, UsersRound, Video, type LucideIcon,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { CallRoom } from "@/components/call-room";
@@ -74,6 +74,8 @@ export function NexusShell() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [chatSearch, setChatSearch] = useState("");
+  const [chatFilter, setChatFilter] = useState<"all" | "direct" | "group">("all");
+  const [theme, setTheme] = useState<"dark" | "light">("dark");
   const [demoMode, setDemoMode] = useState(false);
 
   const notice = useCallback((message: string, isError = false) => {
@@ -138,12 +140,31 @@ export function NexusShell() {
   }, [router]);
 
   useEffect(() => {
+    let active = true;
+    Promise.resolve().then(() => {
+      const saved = window.localStorage.getItem("nexus.theme");
+      if (active && (saved === "light" || saved === "dark")) setTheme(saved);
+    });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try { window.localStorage.setItem("nexus.theme", theme); } catch { /* storage may be unavailable */ }
+  }, [theme]);
+
+  useEffect(() => {
     if (!user) return;
-    void loadConversations(); void loadFriends(); void loadParties(); void loadCommunities();
+    let active = true;
+    Promise.resolve().then(() => {
+      if (!active) return;
+      void loadConversations(); void loadFriends(); void loadParties(); void loadCommunities();
+    });
+    return () => { active = false; };
   }, [user, loadConversations, loadFriends, loadParties, loadCommunities]);
 
   useEffect(() => {
-    if (activeView !== "messages" || !selectedConversation) { setMessages([]); return; }
+    if (activeView !== "messages" || !selectedConversation) return;
     let active = true;
     const load = async () => {
       const response = await nexusFetch(`/api/conversations/${selectedConversation.id}/messages`, { cache: "no-store" });
@@ -157,12 +178,14 @@ export function NexusShell() {
   }, [activeView, selectedConversation]);
 
   useEffect(() => {
-    if (!selectedCommunity || activeView !== "communities") { setChannels([]); return; }
-    void loadChannels(selectedCommunity.id);
+    if (!selectedCommunity || activeView !== "communities") return;
+    let active = true;
+    const timer = window.setTimeout(() => { if (active) void loadChannels(selectedCommunity.id); }, 0);
+    return () => { active = false; window.clearTimeout(timer); };
   }, [selectedCommunity, activeView, loadChannels]);
 
   useEffect(() => {
-    if (activeView !== "communities" || !selectedChannelId) { setChannelMessages([]); return; }
+    if (activeView !== "communities" || !selectedChannelId) return;
     let active = true;
     const load = async () => { if (active) await loadChannelMessages(selectedChannelId); };
     void load();
@@ -170,10 +193,12 @@ export function NexusShell() {
     return () => { active = false; window.clearInterval(timer); };
   }, [activeView, selectedChannelId, loadChannelMessages]);
 
-  const filteredConversations = useMemo(() => conversations.filter((item) =>
-    item.title.toLowerCase().includes(chatSearch.toLowerCase()) ||
-    item.peer?.username.toLowerCase().includes(chatSearch.toLowerCase())
-  ), [conversations, chatSearch]);
+  const filteredConversations = useMemo(() => conversations.filter((item) => {
+    const matchesSearch = item.title.toLowerCase().includes(chatSearch.toLowerCase()) ||
+      item.peer?.username.toLowerCase().includes(chatSearch.toLowerCase());
+    const matchesType = chatFilter === "all" || (chatFilter === "group" ? item.kind === "group" : item.kind !== "group");
+    return matchesSearch && matchesType;
+  }), [conversations, chatSearch, chatFilter]);
 
   const acceptedFriends = friends.filter((item) => item.status === "accepted");
   const incomingRequests = friends.filter((item) => item.status === "pending" && item.addressee_id === user?.id);
@@ -228,7 +253,11 @@ export function NexusShell() {
     setBusy(true);
     try {
       const usernames = username.split(",").map((item) => item.trim().toLowerCase()).filter(Boolean);
-      const payload = usernames.length > 1 ? { usernames, title: "گروه دوستان" } : { username: usernames[0] };
+      if (usernames.length > 1) {
+        notice("ساخت گروه تا زمان اتصال پایگاه‌داده مشترک و فعال‌شدن تأیید مدیر در دسترس نیست.", true);
+        return;
+      }
+      const payload = { username: usernames[0] };
       const response = await nexusFetch("/api/conversations", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
       const data = await response.json();
       if (!response.ok) { notice(data.error || "ساخت گفت‌وگو انجام نشد.", true); return; }
@@ -350,20 +379,33 @@ export function NexusShell() {
       </section>
       <div className="section-row"><h3>فضای خودت رو انتخاب کن</h3><small>چه کاری می‌خوای انجام بدی؟</small></div>
       <div className="quick-grid">
-        <button className="quick-card" onClick={() => changeView("messages")}><span className="quick-icon"><MessageCircle /></span><strong>گفت‌وگو</strong><p>چت خصوصی و گروهی با دوستان</p></button>
+        <button className="quick-card" onClick={() => changeView("messages")}><span className="quick-icon"><MessageCircle /></span><strong>گفت‌وگو</strong><p>چت خصوصی با دوستان</p></button>
         <button className="quick-card" onClick={() => changeView("communities")}><span className="quick-icon"><Compass /></span><strong>کامیونیتی‌ها</strong><p>فضاهای اختصاصی برای جمع‌ها</p></button>
         <button className="quick-card" onClick={() => changeView("gaming")}><span className="quick-icon"><Gamepad2 /></span><strong>Gaming Hub</strong><p>ساخت گروه و هماهنگی بازی</p></button>
         <button className="quick-card" onClick={() => changeView("friends")}><span className="quick-icon"><Users /></span><strong>دوستان</strong><p>مدیریت ارتباط‌ها و دعوت‌ها</p></button>
       </div>
+      <section className="panel news-panel">
+        <div className="news-panel-head"><div><span className="mini-label">NEXUS NEWS</span><h3>خبرها و به‌روزرسانی‌ها</h3><p>تغییرات و قابلیت‌های تازه NEXUS را اینجا دنبال کن.</p></div><span className="news-mark"><Newspaper size={20} /></span></div>
+        <div className="news-list">
+          <article className="news-item"><span className="news-date">۱۱ دی ۱۴۰۵</span><div><strong>بازطراحی تجربه NEXUS</strong><p>رابط کاربری منظم‌تر، رنگ‌های تازه و چیدمان ساده‌تر بخش‌های اصلی.</p></div></article>
+          <article className="news-item"><span className="news-date">در حال توسعه</span><div><strong>تماس زنده و اشتراک تصویر</strong><p>اتصال LiveKit برای تماس صوتی و تصویری و نمایش تصویر در اتاق Meet در حال تکمیل است.</p></div></article>
+          <article className="news-item"><span className="news-date">در برنامه توسعه</span><div><strong>پیام‌رسان و گروه‌های مدیریتی</strong><p>ذخیره‌سازی مشترک، درخواست ساخت گروه و تأیید مدیر از مراحل بعدی توسعه هستند.</p></div></article>
+        </div>
+      </section>
     </>
   );
   const renderMessages = () => (
     <>
-      <div className="page-heading"><div><span className="mini-label">MESSAGES</span><h1>پیام‌ها</h1><p>گفت‌وگوهای خصوصی تو، در یک جای مرتب.</p></div><form className="inline-form" onSubmit={(e) => { e.preventDefault(); void startConversation(newChatUsername); }}><input className="text-input" value={newChatUsername} onChange={(e) => setNewChatUsername(e.target.value.toLowerCase())} placeholder="نام کاربری؛ برای گروه با , جدا کن" aria-label="نام کاربری یا اعضای گروه" /><button className="primary-button small" type="submit" disabled={busy || !newChatUsername.trim()}><Plus size={15} /> گفت‌وگوی جدید</button></form></div>
+      <div className="page-heading"><div><span className="mini-label">MESSAGES</span><h1>پیام‌ها</h1><p>گفت‌وگوهای خصوصی تو، در یک جای مرتب.</p></div><form className="inline-form" onSubmit={(e) => { e.preventDefault(); void startConversation(newChatUsername); }}><input className="text-input" value={newChatUsername} onChange={(e) => setNewChatUsername(e.target.value.toLowerCase())} placeholder="نام کاربری برای گفت‌وگوی خصوصی" aria-label="نام کاربری برای گفت‌وگوی خصوصی" /><button className="primary-button small" type="submit" disabled={busy || !newChatUsername.trim()}><Plus size={15} /> گفت‌وگوی جدید</button></form></div>
       <section className="panel chat-layout">
         <div className={selectedConversation ? "chat-list mobile-hidden" : "chat-list"}>
           <div className="chat-list-head"><strong>گفت‌وگوها</strong><p>{conversations.length} گفت‌وگوی فعال</p><div className="search-box chat-search"><Search size={15} /><input value={chatSearch} onChange={(e) => setChatSearch(e.target.value)} placeholder="جست‌وجو در فهرست" /></div></div>
-          {filteredConversations.length ? filteredConversations.map((item) => <button key={item.id} className={`conversation-item ${selectedConversation?.id === item.id ? "selected" : ""}`} onClick={() => setSelectedConversation(item)}><span className="avatar">{initials(item.title)}</span><span className="conversation-meta"><strong>{item.title}</strong><p>{item.lastMessage || "هنوز پیامی ارسال نشده"}</p></span></button>) : <div className="empty-state"><div><div className="empty-illustration"><MessageCircle /></div><h3>گفت‌وگویی پیدا نشد</h3><p>با نام کاربری دوستت یک گفت‌وگوی جدید بساز.</p></div></div>}
+          <div className="chat-filter-tabs" role="tablist" aria-label="فیلتر گفت‌وگوها">
+            <button type="button" className={chatFilter === "all" ? "active" : ""} aria-pressed={chatFilter === "all"} onClick={() => setChatFilter("all")}>همه</button>
+            <button type="button" className={chatFilter === "direct" ? "active" : ""} aria-pressed={chatFilter === "direct"} onClick={() => setChatFilter("direct")}>شخصی</button>
+            <button type="button" className={chatFilter === "group" ? "active" : ""} aria-pressed={chatFilter === "group"} onClick={() => setChatFilter("group")}>گروهی</button>
+          </div>
+          {filteredConversations.length ? filteredConversations.map((item) => <button key={item.id} className={`conversation-item ${selectedConversation?.id === item.id ? "selected" : ""}`} onClick={() => { setMessages([]); setSelectedConversation(item); }}><span className="avatar">{initials(item.title)}</span><span className="conversation-meta"><strong>{item.title}</strong><p>{item.lastMessage || "هنوز پیامی ارسال نشده"}</p></span><small className="conversation-time">{clock(item.updatedAt)}</small></button>) : <div className="empty-state"><div><div className="empty-illustration"><MessageCircle /></div><h3>گفت‌وگویی پیدا نشد</h3><p>با نام کاربری دوستت یک گفت‌وگوی جدید بساز.</p></div></div>}
         </div>
         <div className={selectedConversation ? "chat-window" : "chat-window mobile-hidden"}>
           {selectedConversation ? <>
@@ -464,7 +506,8 @@ export function NexusShell() {
     <>
       <div className="page-heading"><div><span className="mini-label">ACCOUNT</span><h1>حساب کاربری</h1><p>مشخصات حساب و تنظیمات نشست فعلی.</p></div></div>
       <section className="panel profile-panel"><span className="avatar profile-avatar">{initials(user.displayName)}</span><div><h2>{user.displayName}</h2><p>@{user.username}</p><span className="badge-soft badge-ready"><CheckCircle2 size={12} /> حساب فعال</span></div></section>
-      <section className="panel settings-row"><div><strong>ذخیره‌سازی حساب</strong><small>اطلاعات حساب فعلاً فقط در همین مرورگر ذخیره می‌شود.</small></div><span className="badge-soft">محلی</span></section>
+      <section className="panel settings-row"><div><strong>رنگ‌بندی روشن</strong><small>با فعال‌سازی این گزینه، رنگ‌ها در همه بخش‌های NEXUS روشن می‌شوند.</small></div><button className={`theme-toggle ${theme === "light" ? "enabled" : ""}`} type="button" role="switch" aria-checked={theme === "light"} onClick={() => setTheme((current) => current === "dark" ? "light" : "dark")}><span>{theme === "light" ? <Sun size={16} /> : <Moon size={16} />}{theme === "light" ? "روشن" : "تیره"}</span><i /></button></section>
+      <section className="panel settings-row"><div><strong>ذخیره‌سازی حساب</strong><small>اطلاعات حساب فعلاً فقط در همین مرورگر ذخیره می‌شود؛ برای همگام‌سازی بین دستگاه‌ها به دیتابیس مشترک نیاز داریم.</small></div><span className="badge-soft">محلی</span></section>
       <section className="panel settings-row"><div><strong>امضای سازنده</strong><small>Created by Shayan_ZP</small></div><Sparkles size={18} color="#8acaff" /></section>
       <button className="logout-button" onClick={() => void logout()}><LogOut size={16} /> خروج از حساب</button>
     </>
