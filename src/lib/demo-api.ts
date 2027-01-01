@@ -196,6 +196,7 @@ export async function nexusFetch(input: RequestInfo | URL, init?: RequestInit): 
           if (!content || content.length > 4000 || message.attachment) return { error: "این پیام قابل ویرایش نیست یا متن معتبر ندارد." };
           message.content = content;
           message.edited_at = stamp();
+          if (messages[messages.length - 1]?.id === message.id) conversation.lastMessage = content;
         } else if (action === "pin") {
           const next = !message.pinned;
           for (const item of messages) item.pinned = false;
