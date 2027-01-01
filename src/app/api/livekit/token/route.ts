@@ -6,14 +6,29 @@ import { clientRateLimitKey, isSameOrigin } from "@/lib/api-utils";
 export const runtime = "nodejs";
 
 const ROOM_PATTERN = /^[a-zA-Z0-9_-]{3,64}$/;
-const MAX_DISPLAY_NAME = 32;\nconst RATE_LIMIT_WINDOW_MS = 60_000;\nconst RATE_LIMIT_MAX = 12;\nconst rateLimits = new Map<string, { count: number; resetAt: number }>();
+const MAX_DISPLAY_NAME = 32;
+const RATE_LIMIT_WINDOW_MS = 60_000;
+const RATE_LIMIT_MAX = 12;
+const rateLimits = new Map<string, { count: number; resetAt: number }>();
 
 export async function POST(request: NextRequest) {
   if (!isSameOrigin(request)) {
     return NextResponse.json({ error: "درخواست از مبدأ نامعتبر پذیرفته نشد." }, { status: 403 });
   }
 
-  const key = clientRateLimitKey(request, "livekit-token", "guest");\n  const now = Date.now();\n  const current = rateLimits.get(key);\n  if (current && current.resetAt > now && current.count >= RATE_LIMIT_MAX) {\n    return NextResponse.json({ error: "درخواست‌های ورود بیش از حد مجاز است؛ یک دقیقه دیگر دوباره تلاش کن." }, { status: 429, headers: { "Cache-Control": "no-store" } });\n  }\n  if (!current || current.resetAt <= now) rateLimits.set(key, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });\n  else current.count += 1;\n  if (rateLimits.size > 2000) {\n    for (const [entry, value] of rateLimits) if (value.resetAt <= now) rateLimits.delete(entry);\n  }\n\n  const url = process.env.LIVEKIT_URL?.trim();
+  const key = clientRateLimitKey(request, "livekit-token", "guest");
+  const now = Date.now();
+  const current = rateLimits.get(key);
+  if (current && current.resetAt > now && current.count >= RATE_LIMIT_MAX) {
+    return NextResponse.json({ error: "درخواست‌های ورود بیش از حد مجاز است؛ یک دقیقه دیگر دوباره تلاش کن." }, { status: 429, headers: { "Cache-Control": "no-store" } });
+  }
+  if (!current || current.resetAt <= now) rateLimits.set(key, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
+  else current.count += 1;
+  if (rateLimits.size > 2000) {
+    for (const [entry, value] of rateLimits) if (value.resetAt <= now) rateLimits.delete(entry);
+  }
+
+  const url = process.env.LIVEKIT_URL?.trim();
   const apiKey = process.env.LIVEKIT_API_KEY?.trim();
   const apiSecret = process.env.LIVEKIT_API_SECRET?.trim();
 
