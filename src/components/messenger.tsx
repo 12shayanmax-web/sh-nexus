@@ -77,7 +77,6 @@ export function Messenger({
   const [newGroupOpen, setNewGroupOpen] = useState(false);
   const [groupTitle, setGroupTitle] = useState("");
   const [groupMembers, setGroupMembers] = useState("");
-  const [showProfile, setShowProfile] = useState(false);
   const [pinnedChats, setPinnedChats] = useState<string[]>([]);
   const [mutedChats, setMutedChats] = useState<string[]>([]);
   const [unreadChats, setUnreadChats] = useState<string[]>([]);
@@ -111,22 +110,12 @@ export function Messenger({
   useEffect(() => { try { localStorage.setItem("nexus.chat.unread", JSON.stringify(unreadChats)); } catch { /* Storage unavailable. */ } }, [unreadChats]);
   useEffect(() => { try { localStorage.setItem("nexus.chat.saved", JSON.stringify(savedMessages)); } catch { /* Storage unavailable. */ } }, [savedMessages]);
 
-  const loadMessages = useCallback(async () => {
-    if (!selectedId) { setMessages([]); return; }
-    setLoadingMessages(true);
-    try {
-      const response = await nexusFetch("/api/conversations/" + encodeURIComponent(selectedId) + "/messages", { cache: "no-store" });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "بارگذاری پیام‌ها انجام نشد.");
-      setMessages(data.messages || []);
-    } catch (error) {
-      notice(error instanceof Error ? error.message : "بارگذاری پیام‌ها انجام نشد.", true);
-    } finally { setLoadingMessages(false); }
-  }, [selectedId, notice]);
-
   useEffect(() => {
-    if (!selectedId) { setMessages([]); return; }
     let active = true;
+    if (!selectedId) {
+      Promise.resolve().then(() => { if (active) setMessages([]); });
+      return () => { active = false; };
+    }
     const load = async () => {
       try {
         const response = await nexusFetch("/api/conversations/" + encodeURIComponent(selectedId) + "/messages", { cache: "no-store" });
@@ -140,17 +129,22 @@ export function Messenger({
   }, [selectedId]);
 
   useEffect(() => {
-    if (selectedId) {
-      setUnreadChats((current) => current.filter((id) => id !== selectedId));
-      try { setMessageText(localStorage.getItem("nexus.chat.draft." + selectedId) || ""); } catch { setMessageText(""); }
-      setReplyTarget(null);
-      setEditingMessage(null);
-      setPendingAttachment(null);
-      setMobileBackVisible(true);
-    } else {
-      setMobileBackVisible(false);
-      setMessageText("");
-    }
+    let active = true;
+    Promise.resolve().then(() => {
+      if (!active) return;
+      if (selectedId) {
+        setUnreadChats((current) => current.filter((id) => id !== selectedId));
+        try { setMessageText(localStorage.getItem("nexus.chat.draft." + selectedId) || ""); } catch { setMessageText(""); }
+        setReplyTarget(null);
+        setEditingMessage(null);
+        setPendingAttachment(null);
+        setMobileBackVisible(true);
+      } else {
+        setMobileBackVisible(false);
+        setMessageText("");
+      }
+    });
+    return () => { active = false; };
   }, [selectedId]);
 
   useEffect(() => {
