@@ -652,3 +652,49 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid 
 .party-card { background: radial-gradient(circle at 100% 0%,rgba(108,129,255,.12),transparent 42%),var(--surface); transition: transform .18s ease,border-color .18s ease,box-shadow .18s ease; }
 .party-card:hover { transform: translateY(-3px); border-color: rgba(105,151,243,.35); box-shadow: 0 14px 36px rgba(24,64,120,.12); }
 @media (max-width: 760px) { .news-panel { padding: 15px; } .news-item { grid-template-columns: 1fr; gap: 5px; } .chat-filter-tabs { padding-inline: 10px; } .conversation-time { display: none; } .theme-toggle { min-width: 104px; } }
+
+
+.gaming-hero {
+  position: relative; display: flex; align-items: center; justify-content: space-between; gap: 22px;
+  min-height: 190px; overflow: hidden; padding: 25px clamp(20px,4vw,36px); margin-bottom: 15px;
+  border: 1px solid rgba(130,158,255,.22); border-radius: 21px;
+  background:
+    radial-gradient(circle at 82% 50%, rgba(132,110,255,.25), transparent 27%),
+    radial-gradient(circle at 100% 0%, rgba(64,167,255,.2), transparent 42%),
+    linear-gradient(118deg,#10233c,#202753 65%,#322659);
+  color: #f4f7ff;
+}
+.gaming-hero-copy { position: relative; z-index: 2; max-width: 640px; }
+.gaming-hero h1 { margin: 8px 0; font-size: clamp(21px,3vw,29px); font-weight: 900; letter-spacing: -.03em; }
+.gaming-hero p { max-width: 570px; margin: 0; color: #b9c8e5; font-size: 11px; line-height: 2; }
+.gaming-hero-stats { display: flex; flex-wrap: wrap; gap: 22px; margin-top: 18px; color: #a9bcda; font-size: 10px; }
+.gaming-hero-stats span { display: flex; align-items: center; gap: 6px; }
+.gaming-hero-stats strong { color: #fff; font-size: 16px; }
+.gaming-hero-art { position: relative; flex: 0 0 170px; height: 140px; display: grid; place-items: center; color: #9bc8ff; }
+.gaming-hero-art > svg { position: relative; z-index: 2; filter: drop-shadow(0 8px 22px rgba(86,148,255,.35)); }
+.gaming-orbit { position: absolute; display: block; border: 1px solid rgba(146,180,255,.25); border-radius: 50%; }
+.orbit-one { width: 122px; height: 122px; transform: rotateX(63deg) rotateZ(-25deg); }
+.orbit-two { width: 164px; height: 164px; transform: rotateX(63deg) rotateZ(35deg); }
+.gaming-discover-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin: 24px 0 10px; }
+.gaming-discover-head h2 { margin: 3px 0 0; font-size: 17px; font-weight: 850; }
+.gaming-discover-head > small { color: var(--muted); font-size: 10px; }
+.gaming-filters { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; margin: 12px 0 15px; }
+.gaming-filters button { border: 1px solid var(--line); border-radius: 999px; padding: 7px 13px; background: var(--surface); color: var(--muted); cursor: pointer; font: inherit; font-size: 10px; transition: .18s ease; }
+.gaming-filters button.active { color: var(--blue); border-color: rgba(100,153,238,.35); background: rgba(85,139,230,.12); }
+.party-category { padding: 5px 8px; border-radius: 7px; background: rgba(103,140,239,.12); color: var(--blue); font-size: 9px; font-weight: 800; }
+:root[data-theme="light"] .gaming-hero { background: radial-gradient(circle at 82% 50%,rgba(255,255,255,.3),transparent 27%),linear-gradient(118deg,#3675d1,#5a68c6 65%,#7958c8); color: #fff; }
+:root[data-theme="light"] .gaming-hero p,
+:root[data-theme="light"] .gaming-hero-stats { color: #e2eaff; }
+:root[data-theme="light"] .party-category { background: #eaf0ff; color: #3c63ba; }
+:root[data-theme="light"] .gaming-filters button { background: #fff; color: #637792; border-color: rgba(45,73,116,.13); }
+:root[data-theme="light"] .gaming-filters button.active { background: #eaf1ff; color: #285fca; border-color: #bdcff4; }
+@media (max-width:760px) {
+  .gaming-hero { min-height: 172px; padding: 19px; }
+  .gaming-hero-art { flex-basis: 90px; height: 110px; }
+  .gaming-hero-art > svg { width: 42px; }
+  .orbit-one { width: 82px; height: 82px; }
+  .orbit-two { width: 112px; height: 112px; }
+  .gaming-hero-stats { gap: 13px; }
+  .gaming-filters { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; }
+  .gaming-filters button { flex: 0 0 auto; }
+}
