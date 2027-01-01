@@ -2,9 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent } from "react";
 import {
-  ArrowLeft, Bookmark, Check, FileText, Forward, Info, Link2, Mail, MessageCircle, Mic,
-  MoreHorizontal, Paperclip, Pencil, Phone, Pin, Reply, Search, Send, Smile, Trash2,
-  Volume2, VolumeX, X,
+  ArrowLeft, Bookmark, Check, Compass, FileText, Forward, Gamepad2, Home, Info, Link2,
+  Mail, Menu, MessageCircle, Mic, MoreHorizontal, Paperclip, Pencil, Phone, Pin, Reply,
+  Search, Send, Settings2, Smile, Trash2, Users, Video, Volume2, VolumeX, X,
 } from "lucide-react";
 import Image from "next/image";
 import { nexusFetch } from "@/lib/demo-api";
@@ -26,8 +26,10 @@ type Message = {
   pinned?: boolean;
   reactions?: Record<string, string[]>;
 };
+type MainDestination = "home" | "friends" | "communities" | "meet" | "gaming" | "profile";
 type Props = {
   user: Person;
+  onNavigate: (view: MainDestination) => void;
   conversations: Conversation[];
   selectedConversation: Conversation | null;
   setSelectedConversation: (value: Conversation | null) => void;
@@ -55,7 +57,7 @@ function readFile(file: File): Promise<string> {
 }
 
 export function Messenger({
-  user, conversations, selectedConversation, setSelectedConversation,
+  user, onNavigate, conversations, selectedConversation, setSelectedConversation,
   onRefreshConversations, onStartCall, notice,
 }: Props) {
   const [messages, setMessages] = useState<Message[]>([]);
@@ -83,6 +85,7 @@ export function Messenger({
   const [recording, setRecording] = useState(false);
   const [recordSeconds, setRecordSeconds] = useState(0);
   const [mobileBackVisible, setMobileBackVisible] = useState(false);
+  const [appMenuOpen, setAppMenuOpen] = useState(false);
   const messageScrollRef = useRef<HTMLDivElement>(null);
   const messageInputRef = useRef<HTMLTextAreaElement>(null);
   const draftConversationRef = useRef("");
@@ -357,7 +360,11 @@ export function Messenger({
     <section className="messenger-shell">
       <aside className={"messenger-list" + (mobileBackVisible ? " messenger-list-mobile-hidden" : "")}>
         <div className="messenger-list-header">
-          <div className="messenger-brand-row"><div><span className="mini-label">NEXUS MESSENGER</span><h2>گفت‌وگوها</h2></div><button className="messenger-round-button" title="گفت‌وگوی جدید" onClick={() => setNewChatOpen(true)}><MessageCircle size={18} /></button></div>
+          <div className="messenger-brand-row">
+            <div className="messenger-brand-copy"><span className="mini-label">NEXUS MESSENGER</span><h2>گفت‌وگوها</h2></div>
+            <button className="messenger-round-button" type="button" title="گفت‌وگوی جدید" onClick={() => setNewChatOpen(true)}><MessageCircle size={18} /></button>
+            <button className="messenger-round-button messenger-menu-button" type="button" title="منوی NEXUS" aria-label="باز کردن منوی NEXUS" aria-expanded={appMenuOpen} onClick={() => setAppMenuOpen((value) => !value)}><Menu size={19} /></button>
+          </div>
           <label className="messenger-search"><Search size={16} /><input value={chatSearch} onChange={(event) => setChatSearch(event.target.value)} placeholder="جست‌وجوی مخاطب یا گروه" /></label>
           <div className="messenger-folders" role="tablist" aria-label="دسته‌بندی گفتگوها">
             {([{ id: "all", label: "همه" }, { id: "direct", label: "شخصی" }, { id: "group", label: "گروه‌ها" }, { id: "channel", label: "کانال‌ها" }, { id: "unread", label: "خوانده‌نشده" }, { id: "saved", label: "ذخیره‌ها" }] as { id: Folder; label: string }[]).map((item) =>
@@ -385,6 +392,19 @@ export function Messenger({
         </div>
         <div className="messenger-list-footer"><span className="messenger-avatar small">{initials(user.displayName)}</span><span><strong>{user.displayName}</strong><small>@{user.username}</small></span><button type="button" title="بی‌صدا / باصدا کردن گفت‌وگو" disabled={!selectedConversation} onClick={() => selectedConversation && toggleChatFlag(mutedChats, setMutedChats, selectedId)}>{selectedConversation && mutedChats.includes(selectedId) ? <VolumeX size={16} /> : <Volume2 size={16} />}</button></div>
       </aside>
+
+      {appMenuOpen ? <div className="messenger-app-menu-layer">
+        <button className="messenger-nav-backdrop" type="button" aria-label="بستن منوی NEXUS" onClick={() => setAppMenuOpen(false)} />
+        <nav className="messenger-nav-menu" aria-label="ناوبری NEXUS">
+          <div className="messenger-nav-menu-head"><span className="messenger-nav-logo">N</span><span><strong>NEXUS</strong><small>فضای ارتباطی تو</small></span><button type="button" aria-label="بستن منو" onClick={() => setAppMenuOpen(false)}><X size={17} /></button></div>
+          <button type="button" onClick={() => { setAppMenuOpen(false); onNavigate("home"); }}><Home size={17} /> خانه</button>
+          <button type="button" onClick={() => { setAppMenuOpen(false); onNavigate("friends"); }}><Users size={17} /> دوستان</button>
+          <button type="button" onClick={() => { setAppMenuOpen(false); onNavigate("communities"); }}><Compass size={17} /> کامیونیتی‌ها</button>
+          <button type="button" onClick={() => { setAppMenuOpen(false); onNavigate("meet"); }}><Video size={17} /> NEXUS Meet</button>
+          <button type="button" onClick={() => { setAppMenuOpen(false); onNavigate("gaming"); }}><Gamepad2 size={17} /> Gaming Hub</button>
+          <button type="button" onClick={() => { setAppMenuOpen(false); onNavigate("profile"); }}><Settings2 size={17} /> تنظیمات و حساب</button>
+        </nav>
+      </div> : null}
 
       <main className={"messenger-chat" + (!mobileBackVisible ? " messenger-chat-mobile-hidden" : "")}>
         {selectedConversation ? <>

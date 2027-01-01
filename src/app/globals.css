@@ -972,3 +972,94 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid 
   .messenger-row-actions { flex-direction: row; gap: 0; padding-left: 3px; }
   .messenger-row-actions .messenger-row-menu { opacity: .85; }
 }
+
+
+/* Full-viewport Telegram-inspired messenger layout */
+.workspace.workspace-messages {
+  display: block; width: 100%; height: 100svh; min-height: 0; overflow: hidden; background: var(--bg);
+}
+.workspace.workspace-messages .workspace-main {
+  display: flex; flex-direction: column; width: 100%; height: 100svh; min-height: 0;
+  padding: 0; overflow: hidden;
+}
+.workspace.workspace-messages .content-wrap.content-wrap-messages {
+  display: flex; flex: 1 1 auto; flex-direction: column; width: 100%; max-width: none;
+  height: 100%; min-height: 0; margin: 0; padding: 0;
+}
+.workspace.workspace-messages .messenger-shell {
+  flex: 1 1 auto; width: 100%; height: 100%; min-height: 0;
+  grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
+  overflow: hidden; border: 0; border-radius: 0; box-shadow: none;
+}
+.workspace.workspace-messages .messenger-list,
+.workspace.workspace-messages .messenger-chat { min-height: 0; height: 100%; }
+.workspace.workspace-messages .messenger-message-scroll { max-height: none; }
+.workspace.workspace-messages .messenger-welcome { min-height: 0; }
+.workspace.workspace-messages .messenger-list-header { padding: 16px 15px 12px; }
+.workspace.workspace-messages .messenger-brand-row { min-height: 38px; margin-bottom: 13px; }
+.workspace.workspace-messages .messenger-brand-copy { min-width: 0; display: grid; gap: 4px; }
+.workspace.workspace-messages .messenger-brand-copy h2 { margin: 0; font-size: 17px; }
+.workspace.workspace-messages .messenger-menu-button { margin-right: auto; }
+.workspace.workspace-messages .messenger-search { min-height: 40px; border-radius: 22px; }
+.workspace.workspace-messages .messenger-conversation-button { min-height: 68px; padding-block: 9px; }
+.workspace.workspace-messages .messenger-avatar,
+.workspace.workspace-messages .messenger-avatar.small { border-radius: 50%; }
+.messenger-app-menu-layer { position: fixed; z-index: 180; inset: 0; pointer-events: none; }
+.messenger-nav-backdrop {
+  position: absolute; inset: 0; width: 100%; height: 100%; border: 0;
+  background: rgba(3, 10, 19, .54); backdrop-filter: blur(2px); pointer-events: auto; cursor: default;
+}
+.messenger-nav-menu {
+  position: absolute; top: max(12px, env(safe-area-inset-top)); right: 12px;
+  width: min(290px, calc(100vw - 24px)); padding: 10px;
+  border: 1px solid var(--line-strong); border-radius: 15px; background: var(--surface);
+  box-shadow: 0 22px 70px rgba(0, 0, 0, .34); direction: rtl; pointer-events: auto;
+}
+.messenger-nav-menu-head {
+  display: flex; align-items: center; gap: 10px; padding: 8px 7px 13px;
+  margin-bottom: 6px; border-bottom: 1px solid var(--line);
+}
+.messenger-nav-logo {
+  width: 38px; height: 38px; display: grid; place-items: center; border-radius: 12px;
+  color: #fff; background: linear-gradient(145deg, #4389e7, #775fd4); font-weight: 900; font-size: 18px;
+}
+.messenger-nav-menu-head > span:nth-child(2) { flex: 1; display: grid; gap: 3px; }
+.messenger-nav-menu-head strong { color: var(--text); font-size: 12px; }
+.messenger-nav-menu-head small { color: var(--muted); font-size: 9px; }
+.messenger-nav-menu-head > button,
+.messenger-nav-menu > button {
+  display: flex; align-items: center; gap: 11px; width: 100%; min-height: 42px; padding: 0 10px;
+  border: 0; border-radius: 9px; color: var(--soft); background: transparent; text-align: right;
+  cursor: pointer; font: inherit; font-size: 11px;
+}
+.messenger-nav-menu-head > button {
+  width: 32px; min-height: 32px; justify-content: center; padding: 0;
+  border: 1px solid var(--line); background: var(--surface-2);
+}
+.messenger-nav-menu > button:hover { color: var(--blue); background: color-mix(in srgb, var(--blue) 10%, var(--surface-2)); }
+@media (max-width: 760px) {
+  .workspace.workspace-messages {
+    display: block; width: 100%; height: 100svh; min-height: 0; padding-bottom: 0;
+  }
+  .workspace.workspace-messages .workspace-main {
+    width: 100%; height: 100svh; min-height: 0; padding: 0;
+  }
+  .workspace.workspace-messages .content-wrap.content-wrap-messages {
+    height: 100%; min-height: 0; padding: 0;
+  }
+  .workspace.workspace-messages .messenger-shell {
+    position: relative; display: block; width: 100%; height: 100%; min-height: 0;
+    border: 0; border-radius: 0;
+  }
+  .workspace.workspace-messages .messenger-list,
+  .workspace.workspace-messages .messenger-chat {
+    position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0;
+  }
+  .workspace.workspace-messages .messenger-message-scroll { max-height: none; }
+  .workspace.workspace-messages .messenger-list-header {
+    padding: max(12px, env(safe-area-inset-top)) 12px 10px;
+  }
+  .workspace.workspace-messages .messenger-composer {
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
+  }
+}
