@@ -6,6 +6,7 @@ import {
   ImagePlus, Info, Link2, MessageCircle, Mic, MoreHorizontal, Paperclip, Pencil, Phone,
   Pin, Reply, Search, Send, Smile, Trash2, Video, Volume2, VolumeX, X, Play,
 } from "lucide-react";
+import Image from "next/image";
 import { nexusFetch } from "@/lib/demo-api";
 
 type Person = { id: string; username: string; displayName: string; avatarKey: string | null };
@@ -343,7 +344,7 @@ export function Messenger({
   }
 
   const renderAttachment = (attachment: Attachment) => {
-    if (attachment.type.startsWith("image/")) return <a className="messenger-attachment image" href={attachment.data} target="_blank" rel="noreferrer"><img src={attachment.data} alt={attachment.name} /><span>{attachment.name}</span></a>;
+    if (attachment.type.startsWith("image/")) return <a className="messenger-attachment image" href={attachment.data} target="_blank" rel="noreferrer"><Image src={attachment.data} alt={attachment.name} width={720} height={480} unoptimized /><span>{attachment.name}</span></a>;
     if (attachment.type.startsWith("video/")) return <video className="messenger-video" controls preload="metadata" src={attachment.data} />;
     if (attachment.type.startsWith("audio/")) return <audio className="messenger-audio" controls preload="metadata" src={attachment.data} />;
     return <a className="messenger-file" href={attachment.data} download={attachment.name}><FileText size={20} /><span>{attachment.name}</span><small>{Math.max(1, Math.round(attachment.size / 1024))} KB</small></a>;
