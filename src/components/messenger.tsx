@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent } from "react";
 import {
-  ArrowLeft, Bookmark, Check, FileText, Forward, Info, Link2, MessageCircle, Mic,
+  ArrowLeft, Bookmark, Check, FileText, Forward, Info, Link2, Mail, MessageCircle, Mic,
   MoreHorizontal, Paperclip, Pencil, Phone, Pin, Reply, Search, Send, Smile, Trash2,
   Volume2, VolumeX, X,
 } from "lucide-react";
@@ -35,7 +35,7 @@ type Props = {
   onStartCall: (conversation: Conversation) => void;
   notice: (message: string, isError?: boolean) => void;
 };
-type Folder = "all" | "direct" | "group" | "channel" | "unread";
+type Folder = "all" | "direct" | "group" | "channel" | "unread" | "saved";
 
 const formatTime = (value: string) => {
   try { return new Intl.DateTimeFormat("fa-IR", { hour: "2-digit", minute: "2-digit" }).format(new Date(value)); }
@@ -171,14 +171,15 @@ export function Messenger({
           (folder === "direct" && conversation.kind !== "group" && conversation.kind !== "channel") ||
           (folder === "group" && conversation.kind === "group") ||
           (folder === "channel" && conversation.kind === "channel") ||
-          (folder === "unread" && unreadChats.includes(conversation.id));
+          (folder === "unread" && unreadChats.includes(conversation.id)) ||
+          (folder === "saved" && savedMessages.some((key) => key.startsWith(conversation.id + ":")));
         const searchMatch = !query || conversation.title.toLocaleLowerCase().includes(query) ||
           conversation.peer?.username.toLocaleLowerCase().includes(query);
         return typeMatch && searchMatch;
       })
       .sort((a, b) => Number(pinnedChats.includes(b.id)) - Number(pinnedChats.includes(a.id)) ||
         new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
-  }, [conversations, folder, chatSearch, unreadChats, pinnedChats]);
+  }, [conversations, folder, chatSearch, unreadChats, pinnedChats, savedMessages]);
 
   const visibleMessages = useMemo(() => {
     const query = messageSearch.trim().toLocaleLowerCase();
@@ -357,7 +358,7 @@ export function Messenger({
           <div className="messenger-brand-row"><div><span className="mini-label">NEXUS MESSENGER</span><h2>گفت‌وگوها</h2></div><button className="messenger-round-button" title="گفت‌وگوی جدید" onClick={() => setNewChatOpen(true)}><MessageCircle size={18} /></button></div>
           <label className="messenger-search"><Search size={16} /><input value={chatSearch} onChange={(event) => setChatSearch(event.target.value)} placeholder="جست‌وجوی مخاطب یا گروه" /></label>
           <div className="messenger-folders" role="tablist" aria-label="دسته‌بندی گفتگوها">
-            {([{ id: "all", label: "همه" }, { id: "direct", label: "شخصی" }, { id: "group", label: "گروه‌ها" }, { id: "channel", label: "کانال‌ها" }, { id: "unread", label: "خوانده‌نشده" }] as { id: Folder; label: string }[]).map((item) =>
+            {([{ id: "all", label: "همه" }, { id: "direct", label: "شخصی" }, { id: "group", label: "گروه‌ها" }, { id: "channel", label: "کانال‌ها" }, { id: "unread", label: "خوانده‌نشده" }, { id: "saved", label: "ذخیره‌ها" }] as { id: Folder; label: string }[]).map((item) =>
               <button key={item.id} type="button" className={folder === item.id ? "active" : ""} onClick={() => setFolder(item.id)}>{item.label}</button>)}
           </div>
           <div className="messenger-list-tools">
@@ -373,7 +374,10 @@ export function Messenger({
                 <span className="messenger-conversation-copy"><strong>{item.title}</strong><small>{item.lastMessage || "هنوز پیامی ارسال نشده"}</small></span>
                 <span className="messenger-conversation-meta"><small>{formatTime(item.updatedAt)}</small>{unreadChats.includes(item.id) ? <i className="messenger-unread-dot" /> : null}{mutedChats.includes(item.id) ? <VolumeX size={13} /> : null}{pinnedChats.includes(item.id) ? <Pin size={12} /> : null}</span>
               </button>
-              <button className="messenger-row-menu" type="button" title={pinnedChats.includes(item.id) ? "برداشتن سنجاق" : "سنجاق گفتگو"} onClick={() => toggleChatFlag(pinnedChats, setPinnedChats, item.id)}><Pin size={13} /></button>
+              <div className="messenger-row-actions">
+                <button className="messenger-row-menu" type="button" title={pinnedChats.includes(item.id) ? "برداشتن سنجاق" : "سنجاق گفتگو"} aria-label={pinnedChats.includes(item.id) ? "برداشتن سنجاق گفتگو" : "سنجاق گفتگو"} onClick={() => toggleChatFlag(pinnedChats, setPinnedChats, item.id)}><Pin size={13} /></button>
+                <button className="messenger-row-menu" type="button" title={unreadChats.includes(item.id) ? "علامت‌گذاری به‌عنوان خوانده‌شده" : "علامت‌گذاری به‌عنوان خوانده‌نشده"} aria-label="تغییر وضعیت خوانده‌شدن" onClick={() => toggleChatFlag(unreadChats, setUnreadChats, item.id)}><Mail size={13} /></button>
+              </div>
             </div>
           )) : <div className="messenger-empty-list"><MessageCircle size={28} /><strong>گفت‌وگویی پیدا نشد</strong><span>با یکی از دوستانت گفت‌وگوی تازه‌ای شروع کن.</span></div>}
         </div>
