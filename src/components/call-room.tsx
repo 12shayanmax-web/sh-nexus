@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  Mic, MicOff, MonitorUp, PhoneOff, Video, VideoOff,
+  ImagePlus, Mic, MicOff, MonitorUp, PhoneOff, Video, VideoOff,
   LoaderCircle, Users, RefreshCw, Wifi,
 } from "lucide-react";
 import {
@@ -23,15 +23,19 @@ export function CallRoom({
 }) {
   const videoRef = useRef<HTMLDivElement>(null);
   const audioRef = useRef<HTMLDivElement>(null);
+  const imageInputRef = useRef<HTMLInputElement>(null);
+  const imageTrackRef = useRef<MediaStreamTrack | null>(null);
+  const imageStreamRef = useRef<MediaStream | null>(null);
   const roomRef = useRef<Room | null>(null);
   const [status, setStatus] = useState<CallStatus>("connecting");
   const [error, setError] = useState("");
   const [micOn, setMicOn] = useState(false);
   const [cameraOn, setCameraOn] = useState(false);
   const [screenOn, setScreenOn] = useState(false);
+  const [imageOn, setImageOn] = useState(false);
   const [count, setCount] = useState(1);
   const [attempt, setAttempt] = useState(0);
-  const [busyControl, setBusyControl] = useState<"mic" | "camera" | "screen" | null>(null);
+  const [busyControl, setBusyControl] = useState<"mic" | "camera" | "screen" | "image" | null>(null);
 
   const attachTrack = useCallback((track: LKTrack) => {
     const container = track.kind === Track.Kind.Video ? videoRef.current : audioRef.current;
@@ -68,7 +72,7 @@ export function CallRoom({
     };
     const onLocalUnpublished = (publication: { track?: LKTrack | null; source?: Track.Source }) => {
       if (publication.track?.kind === Track.Kind.Video) detachTrack(publication.track);
-      if (publication.source === Track.Source.ScreenShare) setScreenOn(false);
+      if (publication.source === Track.Source.ScreenShare) { setScreenOn(false); setImageOn(false); }
       if (publication.source === Track.Source.Camera) setCameraOn(false);
     };
     const onReconnecting = () => { if (alive) setStatus("reconnecting"); };
@@ -80,6 +84,7 @@ export function CallRoom({
         setMicOn(false);
         setCameraOn(false);
         setScreenOn(false);
+        setImageOn(false);
       }
     };
 
@@ -112,10 +117,8 @@ export function CallRoom({
         await room.connect(data.url, data.token, { autoSubscribe: true });
         if (!alive) { await room.disconnect(); return; }
 
-        // Microphone is enabled only after an explicit browser permission prompt.
-        await room.localParticipant.setMicrophoneEnabled(true);
-        if (!alive) { await room.disconnect(); return; }
-        setMicOn(true);
+        // The microphone stays off until the user turns it on from the call controls.
+        setMicOn(false);
 
         room.remoteParticipants.forEach((participant: Participant) => {
           participant.trackPublications.forEach((publication) => {
@@ -140,9 +143,13 @@ export function CallRoom({
       room.removeAllListeners();
       void room.disconnect();
       roomRef.current = null;
+      imageStreamRef.current?.getTracks().forEach((track) => track.stop());
+      imageTrackRef.current = null;
+      imageStreamRef.current = null;
       setMicOn(false);
       setCameraOn(false);
       setScreenOn(false);
+      setImageOn(false);
     };
   }, [roomName, participantName, attempt, attachTrack, detachTrack]);
 
@@ -176,7 +183,7 @@ export function CallRoom({
 
   async function toggleScreen() {
     const room = roomRef.current;
-    if (!room || status !== "connected" || busyControl) return;
+    if (!room || status !== "connected" || busyControl || imageOn) return;
     const next = !screenOn;
     setBusyControl("screen");
     try {
@@ -186,6 +193,86 @@ export function CallRoom({
     } catch {
       setError("اشتراک صفحه در این مرورگر یا دستگاه پشتیبانی نمی‌شود یا لغو شده است.");
     } finally { setBusyControl(null); }
+  }
+
+  async function shareImage(file: File) {
+    const room = roomRef.current;
+    if (!room || status !== "connected" || busyControl || screenOn) return;
+    if (!file.type.startsWith("image/")) {
+      setError("فقط فایل تصویری قابل اشتراک‌گذاری است.");
+      return;
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      setError("حجم تصویر باید کمتر از ۸ مگابایت باشد.");
+      return;
+    }
+
+    setBusyControl("image");
+    try {
+      if (typeof createImageBitmap !== "function") {
+        throw new Error("مرورگر این دستگاه از اشتراک مستقیم تصویر پشتیبانی نمی‌کند.");
+      }
+      const bitmap = await createImageBitmap(file);
+      const scale = Math.min(1, 1920 / bitmap.width, 1080 / bitmap.height);
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      const context = canvas.getContext("2d");
+      if (!context || typeof canvas.captureStream !== "function") {
+        bitmap.close();
+        throw new Error("امکان آماده‌سازی تصویر در این مرورگر وجود ندارد.");
+      }
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      bitmap.close();
+
+      const stream = canvas.captureStream(8);
+      const track = stream.getVideoTracks()[0];
+      if (!track) {
+        stream.getTracks().forEach((item) => item.stop());
+        throw new Error("ساخت جریان تصویر ناموفق بود.");
+      }
+
+      imageStreamRef.current = stream;
+      imageTrackRef.current = track;
+      await room.localParticipant.publishTrack(track, {
+        name: `NEXUS image ${file.name.slice(0, 48)}`,
+        source: Track.Source.ScreenShare,
+      });
+      if (roomRef.current !== room) {
+        await room.localParticipant.unpublishTrack(track);
+        stream.getTracks().forEach((item) => item.stop());
+        return;
+      }
+      setImageOn(true);
+      setError("");
+    } catch (cause) {
+      imageTrackRef.current = null;
+      imageStreamRef.current?.getTracks().forEach((track) => track.stop());
+      imageStreamRef.current = null;
+      setImageOn(false);
+      setError(cause instanceof Error ? cause.message : "اشتراک تصویر انجام نشد.");
+    } finally {
+      if (roomRef.current === room) setBusyControl(null);
+    }
+  }
+
+  async function stopImageShare() {
+    const room = roomRef.current;
+    const track = imageTrackRef.current;
+    if (!room || !track || busyControl) return;
+    setBusyControl("image");
+    try {
+      await room.localParticipant.unpublishTrack(track);
+    } catch {
+      setError("توقف اشتراک تصویر کامل نشد؛ با خروج از اتاق جریان تصویر هم متوقف می‌شود.");
+    } finally {
+      track.stop();
+      imageStreamRef.current?.getTracks().forEach((item) => item.stop());
+      imageTrackRef.current = null;
+      imageStreamRef.current = null;
+      setImageOn(false);
+      if (roomRef.current === room) setBusyControl(null);
+    }
   }
 
   return (
@@ -206,7 +293,7 @@ export function CallRoom({
       {status === "connecting" && <div className="empty-state">
         <div className="empty-illustration"><LoaderCircle className="spin" /></div>
         <h3>در حال اتصال به NEXUS…</h3>
-        <p>درخواست مجوز میکروفون را در مرورگر تأیید کن.</p>
+        <p>در حال آماده‌سازی ارتباط؛ میکروفون پس از ورود خاموش می‌ماند.</p>
       </div>}
 
       {status === "reconnecting" && <div className="notice call-reconnecting"><Wifi size={15} /> ارتباط ناپایدار شده؛ در حال تلاش برای اتصال مجدد…</div>}
@@ -222,6 +309,7 @@ export function CallRoom({
         {error && <div className="form-error" role="alert">{error}</div>}
         <div className="call-videos" ref={videoRef} />
         <div ref={audioRef} aria-hidden="true" />
+        <input ref={imageInputRef} type="file" accept="image/*" hidden onChange={(event) => { const file = event.currentTarget.files?.[0]; if (file) void shareImage(file); event.currentTarget.value = ""; }} />
         <div className="call-roster"><Users size={15} /> {count} نفر در اتاق</div>
         <div className="call-controls">
           <button className={micOn ? "call-control" : "call-control danger"} onClick={() => void toggleMic()} disabled={busyControl !== null}>
@@ -230,14 +318,17 @@ export function CallRoom({
           <button className={cameraOn ? "call-control" : "call-control"} onClick={() => void toggleCamera()} disabled={busyControl !== null}>
             {cameraOn ? <Video size={17} /> : <VideoOff size={17} />}{cameraOn ? "دوربین روشن" : "روشن کردن دوربین"}
           </button>
-          <button className={screenOn ? "call-control" : "call-control"} onClick={() => void toggleScreen()} disabled={busyControl !== null}>
+          <button className={screenOn ? "call-control" : "call-control"} onClick={() => void toggleScreen()} disabled={busyControl !== null || imageOn}>
             <MonitorUp size={17} />{screenOn ? "توقف اشتراک" : "اشتراک صفحه"}
+          </button>
+          <button className="call-control" onClick={() => imageOn ? void stopImageShare() : imageInputRef.current?.click()} disabled={busyControl !== null || screenOn}>
+            <ImagePlus size={17} />{imageOn ? "توقف اشتراک تصویر" : "اشتراک تصویر"}
           </button>
           <button className="call-control danger" onClick={() => { void roomRef.current?.disconnect(); onClose(); }}>
             <PhoneOff size={17} /> خروج از تماس
           </button>
         </div>
-        <p className="call-footnote">تماس از طریق LiveKit برقرار است. شناسه اتاق را فقط با افرادی که می‌خواهی وارد شوند به اشتراک بگذار.</p>
+        <p className="call-footnote">میکروفون در شروع خاموش است. برای نمایش تصویر ثابت، «اشتراک تصویر» را بزن؛ برای اشتراک زنده دسکتاپ از «اشتراک صفحه» استفاده کن.</p>
       </>}
     </section>
   );
