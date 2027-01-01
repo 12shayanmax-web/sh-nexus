@@ -85,6 +85,9 @@ export function CallRoom({
         setCameraOn(false);
         setScreenOn(false);
         setImageOn(false);
+        imageStreamRef.current?.getTracks().forEach((track) => track.stop());
+        imageTrackRef.current = null;
+        imageStreamRef.current = null;
       }
     };
 
