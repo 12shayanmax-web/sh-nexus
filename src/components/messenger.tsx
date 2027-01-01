@@ -297,6 +297,7 @@ export function Messenger({
       if (!response.ok) throw new Error(data.error || "عملیات انجام نشد.");
       if (action === "delete") setMessages((current) => current.filter((item) => item.id !== message.id));
       else setMessages((current) => current.map((item) => item.id === message.id ? data.message : item));
+      onRefreshConversations();
       setMenuMessageId(null);
     } catch (error) { notice(error instanceof Error ? error.message : "عملیات انجام نشد.", true); }
   }
