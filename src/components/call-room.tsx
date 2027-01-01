@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Camera, Headphones, ImagePlus, Mic, MicOff, MonitorUp, PhoneOff, Settings, Video,
-  VideoOff, LoaderCircle, Users, RefreshCw, Volume2, Wifi, X,
+  VideoOff, LoaderCircle, ShieldCheck, Users, RefreshCw, Volume2, Wifi, X,
 } from "lucide-react";
 import {
   Room, RoomEvent, Track,
