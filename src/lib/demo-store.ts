@@ -4,7 +4,17 @@ export type DemoUser = { id: string; username: string; displayName: string; avat
 export type DemoProfile = { id: string; username: string; display_name: string; avatar_key: string | null };
 export type DemoFriendship = { id: string; status: "pending" | "accepted" | "blocked"; requester_id: string; addressee_id: string; requester: DemoProfile; addressee: DemoProfile; created_at: string };
 export type DemoConversation = { id: string; title: string; kind: string; peer: { id: string; username: string; displayName: string; avatarKey: string | null } | null; lastMessage: string; updatedAt: string };
-export type DemoMessage = { id: string; content: string; created_at: string; sender_id: string; sender?: { username?: string; display_name?: string } };
+export type DemoAttachment = { name: string; type: string; size: number; data: string };
+export type DemoMessage = {
+  id: string; content: string; created_at: string; sender_id: string;
+  sender?: { username?: string; display_name?: string };
+  attachment?: DemoAttachment;
+  reply_to?: { id: string; content: string; sender_name: string } | null;
+  forwarded_from?: { conversation_title: string; message_id: string } | null;
+  edited_at?: string;
+  pinned?: boolean;
+  reactions?: Record<string, string[]>;
+};
 export type DemoCommunity = { id: string; name: string; description: string; role: string; inviteCode: string | null; createdAt: string };
 export type DemoChannel = { id: string; name: string; kind: "text" | "voice" | "video" | "gaming"; position: number };
 export type DemoChannelMessage = DemoMessage;
