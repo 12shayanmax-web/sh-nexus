@@ -2,7 +2,7 @@
 
 import {
   mutateDemo, readDemo, getDemoUser, demoLogout,
-  type DemoUser, type DemoProfile, type DemoMessage, type DemoParty, type DemoCommunity, type DemoChannel,
+  type DemoUser, type DemoProfile, type DemoMessage, type DemoAttachment, type DemoParty, type DemoCommunity, type DemoChannel,
 } from "@/lib/demo-store";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
@@ -138,13 +138,38 @@ export async function nexusFetch(input: RequestInfo | URL, init?: RequestInit): 
     }
     if (method === "POST") {
       const content = String(body.content || "").trim();
-      if (!content || content.length > 4000) return fail("پیام باید بین ۱ تا ۴۰۰۰ نویسه باشد.");
+      const rawAttachment = body.attachment && typeof body.attachment === "object" ? body.attachment as Partial<DemoAttachment> : null;
+      let attachment: DemoAttachment | undefined;
+      if (rawAttachment) {
+        const name = typeof rawAttachment.name === "string" ? rawAttachment.name.trim().slice(0, 120) : "";
+        const type = typeof rawAttachment.type === "string" ? rawAttachment.type.slice(0, 100) : "";
+        const data = typeof rawAttachment.data === "string" ? rawAttachment.data : "";
+        const size = Number(rawAttachment.size);
+        if (!name || !type || !Number.isFinite(size) || size < 0 || size > 900 * 1024 || !/^data:[^;]+;base64,/.test(data) || data.length > 1_300_000) {
+          return fail("پیوست نامعتبر است یا حجم آن از ۹۰۰ کیلوبایت بیشتر است.");
+        }
+        attachment = { name, type, size, data };
+      }
+      if ((!content && !attachment) || content.length > 4000) return fail("پیام باید متن یا پیوست معتبر داشته باشد.");
+      const replyTo = typeof body.replyTo === "string" ? body.replyTo : "";
+      const forwardedRaw = body.forwardedFrom && typeof body.forwardedFrom === "object"
+        ? body.forwardedFrom as { conversationTitle?: unknown; messageId?: unknown } : null;
       const result = mutateDemo((state, user) => {
         const conversation = state.conversations.find((item) => item.id === conversationId);
         if (!conversation) return null;
+        const replyMessage = replyTo ? (state.messages[conversationId] || []).find((item) => item.id === replyTo) : null;
         const message: DemoMessage = {
           id: id("message"), content, created_at: stamp(), sender_id: user.id,
           sender: { username: user.username, display_name: user.displayName },
+          ...(attachment ? { attachment } : {}),
+          ...(replyMessage ? { reply_to: {
+            id: replyMessage.id, content: replyMessage.content,
+            sender_name: replyMessage.sender?.display_name || replyMessage.sender?.username || "عضو",
+          } } : {}),
+          ...(forwardedRaw ? { forwarded_from: {
+            conversation_title: String(forwardedRaw.conversationTitle || "گفت‌وگو").slice(0, 80),
+            message_id: String(forwardedRaw.messageId || "").slice(0, 100),
+          } } : {}),
         };
         state.messages[conversationId] = [...(state.messages[conversationId] || []), message];
         conversation.lastMessage = content;
@@ -152,6 +177,63 @@ export async function nexusFetch(input: RequestInfo | URL, init?: RequestInit): 
         return message;
       });
       return result ? json({ message: result }, 201) : fail("گفت‌وگو پیدا نشد.", 404);
+    }
+  }
+
+  const messageActionRoute = path.match(/^\/api\/conversations\/([^/]+)\/messages\/([^/]+)$/);
+  if (messageActionRoute) {
+    const [, conversationId, messageId] = messageActionRoute;
+    if (method === "PATCH") {
+      const action = String(body.action || "");
+      const result = mutateDemo((state, user) => {
+        const conversation = state.conversations.find((item) => item.id === conversationId);
+        const messages = state.messages[conversationId] || [];
+        const message = messages.find((item) => item.id === messageId);
+        if (!conversation || !message) return null;
+        if (action === "edit") {
+          if (message.sender_id !== user.id) return { error: "فقط فرستنده می‌تواند پیام را ویرایش کند." };
+          const content = String(body.content || "").trim();
+          if (!content || content.length > 4000 || message.attachment) return { error: "این پیام قابل ویرایش نیست یا متن معتبر ندارد." };
+          message.content = content;
+          message.edited_at = stamp();
+        } else if (action === "pin") {
+          const next = !message.pinned;
+          for (const item of messages) item.pinned = false;
+          message.pinned = next;
+        } else if (action === "react") {
+          const emoji = String(body.emoji || "");
+          if (!["👍", "❤️", "😂", "🔥", "👏", "🎮", "✨", "😮"].includes(emoji)) return { error: "واکنش معتبر نیست." };
+          const reactions = message.reactions || (message.reactions = {});
+          const users = reactions[emoji] || (reactions[emoji] = []);
+          const index = users.indexOf(user.id);
+          if (index >= 0) users.splice(index, 1); else users.push(user.id);
+        } else {
+          return { error: "عملیات پیام پشتیبانی نمی‌شود." };
+        }
+        return { message };
+      });
+      if (!result) return fail("پیام پیدا نشد.", 404);
+      if ("error" in result && typeof result.error === "string") return fail(result.error, 403);
+      return json(result);
+    }
+    if (method === "DELETE") {
+      const result = mutateDemo((state, user) => {
+        const messages = state.messages[conversationId] || [];
+        const index = messages.findIndex((item) => item.id === messageId);
+        if (index < 0) return { error: "پیام پیدا نشد." };
+        if (messages[index].sender_id !== user.id) return { error: "فقط فرستنده می‌تواند پیام را حذف کند." };
+        messages.splice(index, 1);
+        const conversation = state.conversations.find((item) => item.id === conversationId);
+        if (conversation) {
+          const latest = messages[messages.length - 1];
+          conversation.lastMessage = latest?.content || (latest?.attachment ? "📎 " + latest.attachment.name : "");
+          conversation.updatedAt = latest?.created_at || stamp();
+        }
+        return { ok: true };
+      });
+      if (!result) return fail("پیام پیدا نشد.", 404);
+      if ("error" in result && typeof result.error === "string") return fail(result.error, 403);
+      return new Response(null, { status: 204 });
     }
   }
 
