@@ -1115,3 +1115,185 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid 
     display: grid;
   }
 }
+
+
+/* Settings screen inspired by compact mobile messenger settings */
+.settings-page { width: min(100%, 760px); margin: 0 auto; }
+.settings-page-heading { padding: 2px 2px 18px; }
+.settings-page-heading h1 { margin: 5px 0 4px; font-size: 25px; font-weight: 900; }
+.settings-page-heading p { margin: 0; color: var(--muted); font-size: 11px; }
+.settings-account-strip {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 78px;
+  padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px;
+  color: var(--text); background: var(--surface); text-align: right; cursor: pointer;
+}
+.settings-account-avatar {
+  width: 48px; height: 48px; flex: 0 0 48px; display: grid; place-items: center;
+  border-radius: 50%; color: #fff; background: linear-gradient(145deg, #4389e7, #775fd4);
+  font-size: 19px; font-weight: 900;
+}
+.settings-account-copy { display: grid; gap: 4px; flex: 1; min-width: 0; }
+.settings-account-copy strong { font-size: 13px; }
+.settings-account-copy small { color: var(--muted); font-size: 10px; text-align: right; }
+.settings-account-state { display: inline-flex; align-items: center; gap: 5px; color: #55c9a8; font-size: 10px; }
+.settings-account-state i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.settings-account-strip > svg { color: var(--muted); }
+.settings-section-label { margin: 22px 3px 8px; color: var(--muted); font-size: 10px; font-weight: 800; }
+.settings-menu-group { overflow: hidden; border: 1px solid var(--line); border-radius: 13px; background: var(--surface); }
+.settings-menu-row {
+  display: flex; align-items: center; gap: 11px; min-height: 66px; padding: 10px 13px;
+  border: 0; border-bottom: 1px solid var(--line); color: var(--text); background: transparent;
+  text-align: right;
+}
+.settings-menu-row:last-child { border-bottom: 0; }
+.settings-menu-icon {
+  width: 36px; height: 36px; flex: 0 0 36px; display: grid; place-items: center;
+  border-radius: 11px; color: var(--blue); background: color-mix(in srgb, var(--blue) 11%, var(--surface-2));
+}
+.settings-menu-copy { display: grid; gap: 4px; flex: 1; min-width: 0; }
+.settings-menu-copy strong { font-size: 11px; font-weight: 800; }
+.settings-menu-copy small { color: var(--muted); font-size: 9px; line-height: 1.7; }
+.settings-menu-row > svg:last-child { flex: 0 0 auto; color: var(--muted); }
+.settings-coming-soon, .settings-local-state { flex: 0 0 auto; color: var(--muted); font-size: 9px; }
+.settings-coming-soon { color: #a4a9b8; }
+.settings-theme-row { flex-wrap: wrap; }
+.settings-theme-row .theme-toggle { min-width: 92px; min-height: 35px; }
+.settings-credit {
+  display: flex; align-items: center; gap: 7px; margin: 19px 3px 0;
+  color: var(--muted); font-size: 9px;
+}
+.settings-credit svg { color: var(--blue); }
+.settings-credit strong { color: var(--text); }
+.settings-credit > span:last-child { margin-right: auto; direction: ltr; letter-spacing: .12em; }
+.settings-logout {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 40px; margin-top: 19px; padding: 0 13px;
+  border: 1px solid rgba(255,129,151,.2); border-radius: 10px;
+  color: #ff9aaa; background: rgba(172,61,84,.09); cursor: pointer; font: inherit; font-size: 10px;
+}
+:root[data-theme="light"] .settings-account-strip,
+:root[data-theme="light"] .settings-menu-group { background: #fff; }
+:root[data-theme="light"] .settings-menu-row { border-bottom-color: #e8edf5; }
+:root[data-theme="light"] .settings-menu-icon { background: #eff5ff; }
+
+/* Meet-inspired video call layout and device preferences */
+.live-call-panel {
+  width: 100%; min-height: calc(100svh - 180px); padding: 19px;
+  border-radius: 18px; background: #0d1523;
+}
+.call-live-header {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  padding-bottom: 15px; border-bottom: 1px solid rgba(168,190,222,.12);
+}
+.call-live-title { min-width: 0; }
+.call-live-title h1 { margin: 3px 0 2px; color: #f1f5fc; font-size: 19px; font-weight: 850; }
+.call-live-title p { margin: 0; color: #94a5bc; font-size: 10px; }
+.call-live-header-actions { display: flex; align-items: center; gap: 9px; }
+.call-settings-trigger {
+  min-height: 36px; display: inline-flex; align-items: center; gap: 7px; padding: 0 11px;
+  border: 1px solid rgba(175,195,226,.18); border-radius: 9px; color: #d9e5f7;
+  background: rgba(255,255,255,.045); cursor: pointer; font: inherit; font-size: 10px;
+}
+.call-stage {
+  position: relative; display: grid; min-height: min(64svh, 620px); margin-top: 15px;
+  overflow: hidden; border: 1px solid rgba(170,190,220,.12); border-radius: 15px;
+  background: radial-gradient(circle at 50% 40%, #243348, #121e2f 70%);
+}
+.call-stage .call-videos {
+  position: relative; z-index: 1; width: 100%; min-height: 100%; margin: 0; padding: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  align-content: center; gap: 12px;
+}
+.call-stage .call-videos video {
+  width: 100%; min-width: 0; min-height: 180px; max-height: 58svh;
+  aspect-ratio: 16 / 9; object-fit: cover; border: 1px solid rgba(255,255,255,.12);
+  border-radius: 12px; background: #070d17;
+}
+.call-stage-empty {
+  position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 8px;
+  color: #98a9c0; text-align: center; pointer-events: none;
+}
+.call-stage-empty svg { color: #85a2c8; }
+.call-stage-empty strong { color: #e5edf8; font-size: 12px; }
+.call-stage-empty span { font-size: 10px; }
+.call-videos:not(:empty) + .call-stage-empty { display: none; }
+.live-call-panel .call-roster { margin: 11px 2px 0; color: #a9b8ce; }
+.live-call-panel .call-controls {
+  position: sticky; bottom: 8px; display: flex; align-items: center; justify-content: center;
+  gap: 9px; margin: 18px auto 0; padding: 10px 12px; width: fit-content; max-width: 100%;
+  border: 1px solid rgba(174,194,225,.13); border-radius: 17px; background: rgba(7,13,22,.9);
+  box-shadow: 0 14px 32px rgba(0,0,0,.24); backdrop-filter: blur(14px);
+}
+.live-call-panel .call-control {
+  min-width: 45px; min-height: 44px; padding: 0 13px; border-radius: 12px;
+  color: #e2ebf8; background: #26354a; border-color: rgba(184,202,231,.14); font-size: 10px;
+}
+.live-call-panel .call-control.danger { color: #fff; background: #bd4055; border-color: transparent; }
+.live-call-panel .call-footnote { color: #93a4bc; }
+.call-settings-backdrop {
+  position: fixed; z-index: 240; inset: 0; display: grid; place-items: center; padding: 16px;
+  background: rgba(3,8,16,.68); backdrop-filter: blur(8px);
+}
+.call-settings-dialog {
+  width: min(100%, 480px); max-height: min(88svh, 650px); overflow-y: auto;
+  border: 1px solid rgba(170,193,225,.2); border-radius: 17px; color: #e9f1fc;
+  background: #121e30; box-shadow: 0 24px 80px rgba(0,0,0,.4);
+}
+.call-settings-dialog-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 17px 19px;
+  border-bottom: 1px solid rgba(170,193,225,.12);
+}
+.call-settings-dialog-head h2 { margin: 4px 0 0; color: #f2f6fd; font-size: 15px; }
+.call-settings-dialog-head > button {
+  width: 32px; height: 32px; display: grid; place-items: center; border: 1px solid rgba(170,193,225,.17);
+  border-radius: 9px; color: #cbd7e8; background: #1a2a40; cursor: pointer;
+}
+.call-settings-tabs { display: flex; gap: 4px; padding: 10px 14px; border-bottom: 1px solid rgba(170,193,225,.12); }
+.call-settings-tabs button {
+  min-height: 36px; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  flex: 1; border: 0; border-radius: 8px; color: #9caec5; background: transparent; cursor: pointer;
+  font: inherit; font-size: 10px;
+}
+.call-settings-tabs button.active { color: #b9e0ff; background: rgba(85,158,236,.16); }
+.call-settings-fields { display: grid; gap: 16px; padding: 18px; }
+.call-settings-fields label { display: grid; gap: 8px; color: #dce6f4; font-size: 10px; }
+.call-settings-fields label > span { display: inline-flex; align-items: center; gap: 7px; color: #b9cbe1; }
+.call-settings-fields select {
+  width: 100%; min-height: 42px; padding: 0 11px; border: 1px solid rgba(170,193,225,.2);
+  border-radius: 9px; outline: 0; color: #edf4ff; background: #1b2a40; font: inherit; font-size: 10px;
+}
+.call-settings-fields small { color: #9aacc4; font-size: 9px; line-height: 1.8; }
+.call-settings-test {
+  justify-self: start; min-height: 35px; padding: 0 12px; border: 1px solid rgba(100,173,243,.28);
+  border-radius: 8px; color: #b8deff; background: rgba(70,145,222,.12); cursor: pointer; font: inherit; font-size: 10px;
+}
+.call-settings-hint { display: flex; align-items: flex-start; gap: 10px; padding: 12px; border: 1px solid rgba(170,193,225,.12); border-radius: 10px; color: #b2c2d7; font-size: 10px; line-height: 1.9; }
+.call-settings-hint svg { flex: 0 0 auto; color: #83c6ff; }
+.call-settings-error { margin: 13px 18px 0; padding: 9px 11px; border: 1px solid rgba(244,116,136,.2); border-radius: 8px; color: #ffb1bd; background: rgba(191,62,85,.1); font-size: 10px; }
+.call-settings-loading { padding: 28px 18px; color: #a9bad0; text-align: center; font-size: 10px; }
+.call-settings-dialog-footer {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 13px 18px;
+  border-top: 1px solid rgba(170,193,225,.12);
+}
+.call-settings-dialog-footer button {
+  min-height: 34px; display: inline-flex; align-items: center; gap: 6px; padding: 0 10px;
+  border: 1px solid rgba(170,193,225,.17); border-radius: 8px; color: #c7d6e9;
+  background: #1a2a40; cursor: pointer; font: inherit; font-size: 9px;
+}
+.call-settings-dialog-footer button:last-child { color: #fff; background: #327bd0; border-color: transparent; }
+.call-settings-dialog-footer button:disabled { opacity: .55; cursor: wait; }
+@media (max-width: 760px) {
+  .settings-page-heading h1 { font-size: 22px; }
+  .settings-menu-row { min-height: 62px; padding-inline: 10px; gap: 8px; }
+  .settings-menu-copy strong { font-size: 10px; }
+  .settings-menu-copy small { font-size: 8px; }
+  .settings-coming-soon, .settings-local-state { font-size: 8px; }
+  .live-call-panel { min-height: 0; padding: 12px; }
+  .call-live-header { align-items: flex-start; flex-direction: column; }
+  .call-live-header-actions { width: 100%; justify-content: space-between; }
+  .call-stage { min-height: 52svh; }
+  .call-stage .call-videos { padding: 7px; grid-template-columns: 1fr; }
+  .call-stage .call-videos video { min-height: 160px; max-height: 42svh; }
+  .live-call-panel .call-controls { position: sticky; bottom: calc(78px + env(safe-area-inset-bottom)); flex-wrap: wrap; width: 100%; padding: 8px; gap: 6px; }
+  .live-call-panel .call-control { flex: 1 1 28%; min-height: 42px; justify-content: center; padding-inline: 7px; font-size: 9px; }
+  .call-settings-dialog { width: 100%; }
+}

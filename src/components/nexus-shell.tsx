@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import {
-  Bell, Check, CheckCircle2, Clock3, Compass, FlaskConical, Gamepad2, Headphones,
-  LayoutDashboard, LogOut, MessageCircle, Moon, Newspaper,
-  Plus, Search, Send, Settings2, Sparkles, Sun, Users, UsersRound, Video, type LucideIcon,
+  Bell, Bookmark, Check, CheckCircle2, ChevronLeft, Clock3, Compass, Database, FlaskConical,
+  Gamepad2, Headphones, LayoutDashboard, LogOut, MessageCircle, Moon, Newspaper, Palette,
+  Plus, Search, Send, Settings2, ShieldCheck, Sparkles, Sticker, Sun, Users, UsersRound, Video,
+  type LucideIcon,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { CallRoom } from "@/components/call-room";
@@ -35,7 +36,7 @@ const navItems: { id: View; label: string; icon: LucideIcon; section: string }[]
 ];
 const viewTitles: Record<View, string> = {
   home: "خانه", messages: "پیام‌ها", friends: "دوستان", communities: "کامیونیتی‌ها",
-  meet: "NEXUS Meet", gaming: "Gaming Hub", profile: "حساب کاربری",
+  meet: "NEXUS Meet", gaming: "Gaming Hub", profile: "تنظیمات",
 };
 const initials = (name?: string) => (name || "N").trim().slice(0, 1).toUpperCase();
 const clock = (value: string) => {
@@ -473,14 +474,60 @@ export function NexusShell() {
   );
 
   const renderProfile = () => (
-    <>
-      <div className="page-heading"><div><span className="mini-label">ACCOUNT</span><h1>حساب کاربری</h1><p>مشخصات حساب و تنظیمات نشست فعلی.</p></div></div>
-      <section className="panel profile-panel"><span className="avatar profile-avatar">{initials(user.displayName)}</span><div><h2>{user.displayName}</h2><p>@{user.username}</p><span className="badge-soft badge-ready"><CheckCircle2 size={12} /> حساب فعال</span></div></section>
-      <section className="panel settings-row"><div><strong>رنگ‌بندی روشن</strong><small>با فعال‌سازی این گزینه، رنگ‌ها در همه بخش‌های NEXUS روشن می‌شوند.</small></div><button className={`theme-toggle ${theme === "light" ? "enabled" : ""}`} type="button" role="switch" aria-checked={theme === "light"} onClick={() => setTheme((current) => current === "dark" ? "light" : "dark")}><span>{theme === "light" ? <Sun size={16} /> : <Moon size={16} />}{theme === "light" ? "روشن" : "تیره"}</span><i /></button></section>
-      <section className="panel settings-row"><div><strong>ذخیره‌سازی حساب</strong><small>اطلاعات حساب فعلاً فقط در همین مرورگر ذخیره می‌شود؛ برای همگام‌سازی بین دستگاه‌ها به دیتابیس مشترک نیاز داریم.</small></div><span className="badge-soft">محلی</span></section>
-      <section className="panel settings-row"><div><strong>امضای سازنده</strong><small>Created by Shayan_ZP</small></div><Sparkles size={18} color="#8acaff" /></section>
-      <button className="logout-button" onClick={() => void logout()}><LogOut size={16} /> خروج از حساب</button>
-    </>
+    <section className="settings-page">
+      <header className="settings-page-heading">
+        <span className="mini-label">NEXUS SETTINGS</span>
+        <h1>تنظیمات</h1>
+        <p>حساب و تجربهٔ استفاده از NEXUS را مدیریت کن.</p>
+      </header>
+
+      <button type="button" className="settings-account-strip" onClick={() => notice(`حساب فعال: @${user.username}`)}>
+        <span className="settings-account-avatar">{initials(user.displayName)}</span>
+        <span className="settings-account-copy"><strong>{user.displayName}</strong><small dir="ltr">@{user.username}</small></span>
+        <span className="settings-account-state"><i /> فعال</span>
+        <ChevronLeft size={17} />
+      </button>
+
+      <div className="settings-section-label">حساب و امنیت</div>
+      <section className="settings-menu-group">
+        <div className="settings-menu-row">
+          <span className="settings-menu-icon"><ShieldCheck size={19} /></span>
+          <span className="settings-menu-copy"><strong>حریم خصوصی و امنیت</strong><small>مدیریت نشست‌ها و امنیت حساب</small></span>
+          <span className="settings-coming-soon">به‌زودی</span>
+          <ChevronLeft size={16} />
+        </div>
+        <div className="settings-menu-row">
+          <span className="settings-menu-icon"><Database size={19} /></span>
+          <span className="settings-menu-copy"><strong>داده‌ها و ذخیره‌سازی</strong><small>{demoMode ? "اطلاعات فعلاً در همین مرورگر ذخیره می‌شود." : "وضعیت ذخیره‌سازی حساب و گفتگوها"}</small></span>
+          <span className="settings-local-state">{demoMode ? "محلی" : "حساب"}</span>
+          <ChevronLeft size={16} />
+        </div>
+      </section>
+
+      <div className="settings-section-label">شخصی‌سازی</div>
+      <section className="settings-menu-group">
+        <div className="settings-menu-row settings-theme-row">
+          <span className="settings-menu-icon"><Palette size={19} /></span>
+          <span className="settings-menu-copy"><strong>تنظیمات ظاهری</strong><small>پوستهٔ رنگی برنامه را انتخاب کن.</small></span>
+          <button className={`theme-toggle ${theme === "light" ? "enabled" : ""}`} type="button" role="switch" aria-checked={theme === "light"} onClick={() => setTheme((current) => current === "dark" ? "light" : "dark")}><span>{theme === "light" ? <Sun size={15} /> : <Moon size={15} />}{theme === "light" ? "روشن" : "تیره"}</span><i /></button>
+        </div>
+        <div className="settings-menu-row">
+          <span className="settings-menu-icon"><Sticker size={19} /></span>
+          <span className="settings-menu-copy"><strong>استیکرها</strong><small>مدیریت مجموعه‌های استیکر</small></span>
+          <span className="settings-coming-soon">به‌زودی</span>
+          <ChevronLeft size={16} />
+        </div>
+        <div className="settings-menu-row">
+          <span className="settings-menu-icon"><Bookmark size={19} /></span>
+          <span className="settings-menu-copy"><strong>پیام‌های ذخیره‌شده</strong><small>پیام‌های نشان‌دار در بخش گفتگوها</small></span>
+          <span className="settings-local-state">پیام‌ها</span>
+          <ChevronLeft size={16} />
+        </div>
+      </section>
+
+      <div className="settings-credit"><Sparkles size={15} /><span>ساخته‌شده توسط <strong>Shayan_ZP</strong></span><span>NEXUS</span></div>
+      <button className="settings-logout" onClick={() => void logout()}><LogOut size={16} /> خروج از حساب</button>
+    </section>
   );
 
   const isMessagesView = activeView === "messages";

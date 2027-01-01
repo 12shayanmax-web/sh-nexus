@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  ImagePlus, Mic, MicOff, MonitorUp, PhoneOff, Video, VideoOff,
-  LoaderCircle, Users, RefreshCw, Wifi,
+  Camera, Headphones, ImagePlus, Mic, MicOff, MonitorUp, PhoneOff, Settings, Video,
+  VideoOff, LoaderCircle, Users, RefreshCw, Volume2, Wifi, X,
 } from "lucide-react";
 import {
   Room, RoomEvent, Track,
@@ -36,6 +36,16 @@ export function CallRoom({
   const [count, setCount] = useState(1);
   const [attempt, setAttempt] = useState(0);
   const [busyControl, setBusyControl] = useState<"mic" | "camera" | "screen" | "image" | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsTab, setSettingsTab] = useState<"audio" | "video" | "general">("audio");
+  const [deviceLoading, setDeviceLoading] = useState(false);
+  const [settingsError, setSettingsError] = useState("");
+  const [audioInputs, setAudioInputs] = useState<MediaDeviceInfo[]>([]);
+  const [audioOutputs, setAudioOutputs] = useState<MediaDeviceInfo[]>([]);
+  const [videoInputs, setVideoInputs] = useState<MediaDeviceInfo[]>([]);
+  const [selectedAudioInput, setSelectedAudioInput] = useState("");
+  const [selectedAudioOutput, setSelectedAudioOutput] = useState("");
+  const [selectedVideoInput, setSelectedVideoInput] = useState("");
 
   const attachTrack = useCallback((track: LKTrack) => {
     const container = track.kind === Track.Kind.Video ? videoRef.current : audioRef.current;
@@ -197,6 +207,56 @@ export function CallRoom({
       setError("اشتراک صفحه در این مرورگر یا دستگاه پشتیبانی نمی‌شود یا لغو شده است.");
     } finally { setBusyControl(null); }
   }
+  async function openDeviceSettings() {
+    setSettingsOpen(true);
+    setSettingsTab("audio");
+    setSettingsError("");
+    const room = roomRef.current;
+    if (!room) return;
+    setSelectedAudioInput(room.getActiveDevice("audioinput") || "");
+    setSelectedAudioOutput(room.getActiveDevice("audiooutput") || "");
+    setSelectedVideoInput(room.getActiveDevice("videoinput") || "");
+    setDeviceLoading(true);
+    try {
+      const [inputs, outputs, cameras] = await Promise.all([
+        Room.getLocalDevices("audioinput", false),
+        Room.getLocalDevices("audiooutput", false),
+        Room.getLocalDevices("videoinput", false),
+      ]);
+      setAudioInputs(inputs);
+      setAudioOutputs(outputs);
+      setVideoInputs(cameras);
+    } catch {
+      setSettingsError("فهرست دستگاه‌ها دریافت نشد. مجوزهای مرورگر و اتصال دستگاه را بررسی کن.");
+    } finally {
+      setDeviceLoading(false);
+    }
+  }
+
+  async function changeActiveDevice(kind: MediaDeviceKind, deviceId: string) {
+    const room = roomRef.current;
+    if (!room || !deviceId) return;
+    setSettingsError("");
+    try {
+      const switched = await room.switchActiveDevice(kind, deviceId);
+      if (!switched) throw new Error("این مرورگر امکان تغییر این دستگاه را پشتیبانی نمی‌کند.");
+      if (kind === "audioinput") setSelectedAudioInput(deviceId);
+      if (kind === "audiooutput") setSelectedAudioOutput(deviceId);
+      if (kind === "videoinput") setSelectedVideoInput(deviceId);
+    } catch (cause) {
+      setSettingsError(cause instanceof Error ? cause.message : "تغییر دستگاه انجام نشد.");
+    }
+  }
+
+  async function enableAudioPlayback() {
+    try {
+      await roomRef.current?.startAudio();
+      setSettingsError("");
+    } catch {
+      setSettingsError("فعال‌سازی پخش صدا انجام نشد. یک بار دیگر روی صفحه بزن.");
+    }
+  }
+
 
   async function shareImage(file: File) {
     const room = roomRef.current;
@@ -280,17 +340,20 @@ export function CallRoom({
 
   return (
     <section className="panel call-panel live-call-panel">
-      <div className="page-heading">
-        <div>
-          <span className="mini-label">NEXUS REALTIME</span>
-          <h1>اتاق ارتباط زنده</h1>
-          <p>اتاق <bdi>{roomName}</bdi> · ورود با نام {participantName || "مهمان"}</p>
+      <div className="call-live-header">
+        <div className="call-live-title">
+          <span className="mini-label">NEXUS MEET</span>
+          <h1>جلسهٔ تصویری</h1>
+          <p>اتاق <bdi>{roomName}</bdi> · {participantName || "مهمان"}</p>
         </div>
-        <span className={status === "connected" ? "badge-soft badge-ready" : "badge-soft"}>
-          {status === "connected" ? <><span className="status-dot" /> متصل</> :
-            status === "reconnecting" ? <><Wifi size={13} /> اتصال مجدد</> :
-            status === "connecting" ? <><LoaderCircle size={13} className="spin" /> در حال اتصال</> : "قطع اتصال"}
-        </span>
+        <div className="call-live-header-actions">
+          <span className={status === "connected" ? "badge-soft badge-ready" : "badge-soft"}>
+            {status === "connected" ? <><span className="status-dot" /> متصل</> :
+              status === "reconnecting" ? <><Wifi size={13} /> اتصال مجدد</> :
+              status === "connecting" ? <><LoaderCircle size={13} className="spin" /> در حال اتصال</> : "قطع اتصال"}
+          </span>
+          <button className="call-settings-trigger" type="button" onClick={() => void openDeviceSettings()}><Settings size={16} /> تنظیمات دستگاه</button>
+        </div>
       </div>
 
       {status === "connecting" && <div className="empty-state">
@@ -310,7 +373,10 @@ export function CallRoom({
 
       {status === "connected" && <>
         {error && <div className="form-error" role="alert">{error}</div>}
-        <div className="call-videos" ref={videoRef} />
+        <div className="call-stage">
+          <div className="call-videos" ref={videoRef} />
+          <div className="call-stage-empty"><VideoOff size={28} /><strong>منتظر اشتراک تصویر</strong><span>با روشن‌کردن دوربین، تصویر اعضا اینجا نمایش داده می‌شود.</span></div>
+        </div>
         <div ref={audioRef} aria-hidden="true" />
         <input ref={imageInputRef} type="file" accept="image/*" hidden onChange={(event) => { const file = event.currentTarget.files?.[0]; if (file) void shareImage(file); event.currentTarget.value = ""; }} />
         <div className="call-roster"><Users size={15} /> {count} نفر در اتاق</div>
@@ -333,6 +399,36 @@ export function CallRoom({
         </div>
         <p className="call-footnote">میکروفون در شروع خاموش است. برای نمایش تصویر ثابت، «اشتراک تصویر» را بزن؛ برای اشتراک زنده دسکتاپ از «اشتراک صفحه» استفاده کن.</p>
       </>}
+      {settingsOpen && <div className="call-settings-backdrop" role="presentation" onClick={() => setSettingsOpen(false)}>
+        <section className="call-settings-dialog" role="dialog" aria-modal="true" aria-labelledby="call-settings-title" onClick={(event) => event.stopPropagation()}>
+          <header className="call-settings-dialog-head">
+            <div><span className="mini-label">DEVICE PREFERENCES</span><h2 id="call-settings-title">تنظیمات صدا و تصویر</h2></div>
+            <button type="button" aria-label="بستن تنظیمات" onClick={() => setSettingsOpen(false)}><X size={18} /></button>
+          </header>
+          <div className="call-settings-tabs" role="tablist" aria-label="دسته‌بندی تنظیمات دستگاه">
+            <button type="button" className={settingsTab === "audio" ? "active" : ""} onClick={() => setSettingsTab("audio")}><Headphones size={15} /> صدا</button>
+            <button type="button" className={settingsTab === "video" ? "active" : ""} onClick={() => setSettingsTab("video")}><Camera size={15} /> تصویر</button>
+            <button type="button" className={settingsTab === "general" ? "active" : ""} onClick={() => setSettingsTab("general")}><Settings size={15} /> عمومی</button>
+          </div>
+          {settingsError && <div className="call-settings-error" role="alert">{settingsError}</div>}
+          {deviceLoading && <div className="call-settings-loading">در حال بررسی دستگاه‌های متصل…</div>}
+          {!deviceLoading && settingsTab === "audio" && <div className="call-settings-fields">
+            <label><span><Mic size={15} /> میکروفون</span><select value={selectedAudioInput} onChange={(event) => void changeActiveDevice("audioinput", event.target.value)}><option value="">پیش‌فرض سیستم</option>{audioInputs.map((device, index) => <option key={device.deviceId || index} value={device.deviceId}>{device.label || `میکروفون ${index + 1}`}</option>)}</select></label>
+            <label><span><Volume2 size={15} /> بلندگو</span><select value={selectedAudioOutput} onChange={(event) => void changeActiveDevice("audiooutput", event.target.value)}><option value="">پیش‌فرض سیستم</option>{audioOutputs.map((device, index) => <option key={device.deviceId || index} value={device.deviceId}>{device.label || `خروجی صدا ${index + 1}`}</option>)}</select></label>
+            <button className="call-settings-test" type="button" onClick={() => void enableAudioPlayback()}>فعال‌سازی پخش صدای جلسه</button>
+            <small>میکروفون هنگام ورود خاموش است و فقط با انتخاب خودت فعال می‌شود.</small>
+          </div>}
+          {!deviceLoading && settingsTab === "video" && <div className="call-settings-fields">
+            <label><span><Camera size={15} /> دوربین</span><select value={selectedVideoInput} onChange={(event) => void changeActiveDevice("videoinput", event.target.value)}><option value="">پیش‌فرض سیستم</option>{videoInputs.map((device, index) => <option key={device.deviceId || index} value={device.deviceId}>{device.label || `دوربین ${index + 1}`}</option>)}</select></label>
+            <div className="call-settings-hint"><Video size={18} /><span>برای نمایش پیش‌نمایش زنده، دوربین را از کنترل‌های جلسه روشن کن.</span></div>
+          </div>}
+          {!deviceLoading && settingsTab === "general" && <div className="call-settings-fields">
+            <div className="call-settings-hint"><ShieldCheck size={18} /><span>دسترسی میکروفون و دوربین فقط پس از اقدام مستقیم خودت از مرورگر درخواست می‌شود.</span></div>
+            <div className="call-settings-hint"><Users size={18} /><span>شناسه اتاق را فقط با افرادی که می‌خواهی وارد جلسه شوند به اشتراک بگذار.</span></div>
+          </div>}
+          <footer className="call-settings-dialog-footer"><button type="button" onClick={() => void openDeviceSettings()} disabled={deviceLoading}><RefreshCw size={14} /> تازه‌سازی دستگاه‌ها</button><button type="button" onClick={() => setSettingsOpen(false)}>تمام</button></footer>
+        </section>
+      </div>}
     </section>
   );
 }
