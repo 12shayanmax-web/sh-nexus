@@ -962,3 +962,13 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid 
   .messenger-list-header { padding: 14px 12px 10px; }
   .messenger-conversation-button { min-height: 70px; padding-inline: 10px; }
 }
+
+
+.messenger-row-actions { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding-left: 7px; }
+.messenger-row-actions .messenger-row-menu { margin: 0; opacity: .55; }
+.messenger-conversation-row:hover .messenger-row-actions .messenger-row-menu,
+.messenger-row-actions:focus-within .messenger-row-menu { opacity: 1; }
+@media (max-width: 760px) {
+  .messenger-row-actions { flex-direction: row; gap: 0; padding-left: 3px; }
+  .messenger-row-actions .messenger-row-menu { opacity: .85; }
+}
