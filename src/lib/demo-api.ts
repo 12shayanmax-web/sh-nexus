@@ -172,7 +172,7 @@ export async function nexusFetch(input: RequestInfo | URL, init?: RequestInit): 
           } } : {}),
         };
         state.messages[conversationId] = [...(state.messages[conversationId] || []), message];
-        conversation.lastMessage = content;
+        conversation.lastMessage = content || (attachment ? "📎 " + attachment.name : "");
         conversation.updatedAt = message.created_at;
         return message;
       });
