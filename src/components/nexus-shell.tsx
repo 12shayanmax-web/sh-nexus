@@ -20,7 +20,7 @@ type Conversation = {
 type Message = { id: string; content: string; created_at: string; sender_id: string; sender?: { username?: string; display_name?: string } };
 type ProfileMini = { id: string; username: string; display_name: string; avatar_key: string | null };
 type Friendship = { id: string; status: "pending" | "accepted" | "blocked"; requester_id: string; addressee_id: string; requester: ProfileMini | null; addressee: ProfileMini | null };
-type Party = { id: string; game_title: string; note: string; creator: { username: string; display_name: string } | null; members: { user_id: string; is_ready: boolean; profile: { username: string; display_name: string } | null }[] };
+type Party = { id: string; game_title: string; game_category?: string; note: string; creator: { username: string; display_name: string } | null; members: { user_id: string; is_ready: boolean; profile: { username: string; display_name: string } | null }[] };
 type Community = { id: string; name: string; description: string; role: string; inviteCode: string | null; createdAt?: string };
 type Channel = { id: string; name: string; kind: "text" | "voice" | "video" | "gaming"; position: number };
 type ChannelMessage = { id: string; content: string; created_at: string; sender_id: string; sender?: { username?: string; display_name?: string } };
@@ -57,6 +57,8 @@ export function NexusShell() {
   const [newChatUsername, setNewChatUsername] = useState("");
   const [gameTitle, setGameTitle] = useState("");
   const [gameNote, setGameNote] = useState("");
+  const [gameCategory, setGameCategory] = useState("co-op");
+  const [partyFilter, setPartyFilter] = useState("all");
   const [parties, setParties] = useState<Party[]>([]);
   const [communities, setCommunities] = useState<Community[]>([]);
   const [selectedCommunity, setSelectedCommunity] = useState<Community | null>(null);
@@ -202,6 +204,7 @@ export function NexusShell() {
 
   const acceptedFriends = friends.filter((item) => item.status === "accepted");
   const incomingRequests = friends.filter((item) => item.status === "pending" && item.addressee_id === user?.id);
+  const visibleParties = parties.filter((party) => partyFilter === "all" || party.game_category === partyFilter);
 
   function changeView(view: View) {
     setActiveView(view); setError(""); setToast("");
@@ -274,10 +277,10 @@ export function NexusShell() {
     event.preventDefault(); if (!gameTitle.trim() || busy) return;
     setBusy(true);
     try {
-      const response = await nexusFetch("/api/gaming/parties", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ gameTitle, note: gameNote }) });
+      const response = await nexusFetch("/api/gaming/parties", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ gameTitle, note: gameNote, category: gameCategory }) });
       const data = await response.json();
       if (!response.ok) { notice(data.error || "ساخت گروه بازی انجام نشد.", true); return; }
-      setGameTitle(""); setGameNote(""); notice("گروه بازی ساخته شد."); void loadParties();
+      setGameTitle(""); setGameNote(""); setGameCategory("co-op"); notice("گروه بازی ساخته شد."); void loadParties();
     } catch { notice("ارتباط با سرور برقرار نشد.", true); }
     finally { setBusy(false); }
   }
@@ -488,17 +491,42 @@ export function NexusShell() {
 
   const renderGaming = () => (
     <>
-      <div className="page-heading"><div><span className="mini-label">PLAY TOGETHER</span><h1>Gaming Hub</h1><p>برای بازی بعدی گروه بساز، دوستات رو هماهنگ کن و وضعیت آماده‌بودن رو ببین.</p></div></div>
-      <section className="panel gaming-create">
-        <div className="section-row"><div><h3>ساخت گروه بازی</h3><small>بازی رو دستی انتخاب کن؛ بازی داخل NEXUS اجرا نمی‌شه.</small></div><span className="badge-soft"><Gamepad2 size={12} /> Party</span></div>
-        <form className="gaming-form" onSubmit={createParty}><input className="text-input" value={gameTitle} onChange={(e) => setGameTitle(e.target.value)} placeholder="نام بازی، مثلاً Minecraft" minLength={2} maxLength={50} required /><input className="text-input" value={gameNote} onChange={(e) => setGameNote(e.target.value)} placeholder="توضیح کوتاه (اختیاری)" maxLength={180} /><button className="primary-button small" type="submit" disabled={busy}><Plus size={15} /> ساخت گروه</button></form>
+      <section className="gaming-hero">
+        <div className="gaming-hero-copy">
+          <span className="mini-label">NEXUS PARTY FINDER</span>
+          <h1>هم‌تیمی بعدی‌ات رو پیدا کن</h1>
+          <p>برای بازی گروه بساز، دورهمی‌های باز رو ببین و با یک کلیک وارد جمع دوستانت شو.</p>
+          <div className="gaming-hero-stats"><span><strong>{parties.length}</strong> گروه باز</span><span><strong>{parties.reduce((sum, party) => sum + (party.members?.length || 0), 0)}</strong> بازیکن در گروه‌ها</span></div>
+        </div>
+        <div className="gaming-hero-art" aria-hidden="true"><span className="gaming-orbit orbit-one" /><span className="gaming-orbit orbit-two" /><Gamepad2 size={62} /></div>
       </section>
-      <div className="section-row"><h3>گروه‌های باز</h3><small>{parties.length} گروه</small></div>
-      {parties.length ? <div className="party-grid">{parties.map((party) => {
+      <section className="panel gaming-create">
+        <div className="section-row"><div><h3>ساخت گروه بازی</h3><small>بازی و سبک دلخواهت رو انتخاب کن تا بقیه راحت‌تر پیدات کنن.</small></div><span className="badge-soft"><Gamepad2 size={12} /> PARTY</span></div>
+        <form className="gaming-form" onSubmit={createParty}>
+          <input className="text-input" value={gameTitle} onChange={(e) => setGameTitle(e.target.value)} placeholder="نام بازی، مثلاً Minecraft" minLength={2} maxLength={50} required />
+          <select className="text-input" value={gameCategory} onChange={(e) => setGameCategory(e.target.value)} aria-label="سبک بازی">
+            <option value="co-op">همکاری تیمی</option><option value="competitive">رقابتی و FPS</option><option value="survival">بقا</option><option value="adventure">ماجراجویی</option><option value="racing">مسابقه‌ای</option><option value="sandbox">Sandbox</option>
+          </select>
+          <input className="text-input" value={gameNote} onChange={(e) => setGameNote(e.target.value)} placeholder="توضیح کوتاه (اختیاری)" maxLength={180} />
+          <button className="primary-button small" type="submit" disabled={busy}><Plus size={15} /> ساخت گروه</button>
+        </form>
+      </section>
+      <div className="gaming-discover-head"><div><span className="mini-label">DISCOVER PARTIES</span><h2>دورهمی‌های در دسترس</h2></div><small>{visibleParties.length} گروه</small></div>
+      <div className="gaming-filters" role="tablist" aria-label="فیلتر سبک بازی">
+        <button type="button" className={partyFilter === "all" ? "active" : ""} aria-pressed={partyFilter === "all"} onClick={() => setPartyFilter("all")}>همه</button>
+        <button type="button" className={partyFilter === "co-op" ? "active" : ""} aria-pressed={partyFilter === "co-op"} onClick={() => setPartyFilter("co-op")}>همکاری تیمی</button>
+        <button type="button" className={partyFilter === "competitive" ? "active" : ""} aria-pressed={partyFilter === "competitive"} onClick={() => setPartyFilter("competitive")}>رقابتی</button>
+        <button type="button" className={partyFilter === "survival" ? "active" : ""} aria-pressed={partyFilter === "survival"} onClick={() => setPartyFilter("survival")}>بقا</button>
+        <button type="button" className={partyFilter === "adventure" ? "active" : ""} aria-pressed={partyFilter === "adventure"} onClick={() => setPartyFilter("adventure")}>ماجراجویی</button>
+        <button type="button" className={partyFilter === "racing" ? "active" : ""} aria-pressed={partyFilter === "racing"} onClick={() => setPartyFilter("racing")}>مسابقه‌ای</button>
+        <button type="button" className={partyFilter === "sandbox" ? "active" : ""} aria-pressed={partyFilter === "sandbox"} onClick={() => setPartyFilter("sandbox")}>Sandbox</button>
+      </div>
+      {visibleParties.length ? <div className="party-grid">{visibleParties.map((party) => {
         const mine = party.members?.some((member) => member.user_id === user.id);
         const mineReady = party.members?.find((member) => member.user_id === user.id)?.is_ready;
-        return <article className="party-card panel" key={party.id}><div className="party-card-top"><span className="quick-icon"><Gamepad2 /></span><span className="badge-soft">{party.members?.length || 0} عضو</span></div><h3>{party.game_title}</h3><p>{party.note || "برای این بازی دورهمی ساخته شده."}</p><small>سازنده: {party.creator?.display_name || "کاربر NEXUS"}</small><div className="party-members">{party.members?.slice(0,5).map((member) => <span title={member.profile?.display_name} key={member.user_id} className={member.is_ready ? "party-dot ready" : "party-dot"}>{initials(member.profile?.display_name)}</span>)}</div><div className="party-actions">{mine ? <button className="secondary-button" onClick={() => void readyParty(party.id)}>{mineReady ? <CheckCircle2 size={14} /> : <Clock3 size={14} />}{mineReady ? "آماده‌ام" : "اعلام آمادگی"}</button> : <button className="primary-button small" onClick={() => void joinParty(party.id)}>پیوستن</button>}<button className="secondary-button" onClick={() => { const room = `party-${party.id.slice(0, 12)}`; setRoomName(room); setActiveRoom(room); changeView("meet"); }}><Headphones size={14} /> اتاق صوتی</button></div></article>;
-      })}</div> : <div className="panel empty-state"><div><div className="empty-illustration"><Gamepad2 /></div><h3>هنوز گروه بازی فعالی نیست</h3><p>اولین گروه رو بساز تا دوستات بتونن بهش بپیوندن.</p></div></div>}
+        const categoryLabel = ({ "co-op": "همکاری تیمی", competitive: "رقابتی", survival: "بقا", adventure: "ماجراجویی", racing: "مسابقه‌ای", sandbox: "Sandbox" } as Record<string, string>)[party.game_category || ""] || "گروهی";
+        return <article className="party-card panel" key={party.id}><div className="party-card-top"><span className="quick-icon"><Gamepad2 /></span><span className="party-category">{categoryLabel}</span><span className="badge-soft">{party.members?.length || 0} عضو</span></div><h3>{party.game_title}</h3><p>{party.note || "برای این بازی دورهمی ساخته شده."}</p><small>سازنده: {party.creator?.display_name || "کاربر NEXUS"}</small><div className="party-members">{party.members?.slice(0,5).map((member) => <span title={member.profile?.display_name} key={member.user_id} className={member.is_ready ? "party-dot ready" : "party-dot"}>{initials(member.profile?.display_name)}</span>)}</div><div className="party-actions">{mine ? <button className="secondary-button" onClick={() => void readyParty(party.id)}>{mineReady ? <CheckCircle2 size={14} /> : <Clock3 size={14} />}{mineReady ? "آماده‌ام" : "اعلام آمادگی"}</button> : <button className="primary-button small" onClick={() => void joinParty(party.id)}>پیوستن</button>}<button className="secondary-button" onClick={() => { const room = `party-${party.id.slice(0, 12)}`; setRoomName(room); setActiveRoom(room); changeView("meet"); }}><Headphones size={14} /> اتاق صوتی</button></div></article>;
+      })}</div> : <div className="panel empty-state"><div><div className="empty-illustration"><Gamepad2 /></div><h3>{parties.length ? "در این سبک گروه بازی‌ای پیدا نشد" : "هنوز گروه بازی فعالی نیست"}</h3><p>{parties.length ? "فیلتر دیگری رو انتخاب کن یا گروه تازه‌ای بساز." : "اولین گروه رو بساز تا دوستات بتونن بهش بپیوندن."}</p></div></div>}
     </>
   );
 
